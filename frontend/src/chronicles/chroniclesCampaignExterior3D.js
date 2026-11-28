@@ -10,6 +10,7 @@ import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
 import { createBannerRoadShoulders, applyBannerRoadBend } from './chroniclesRoadsideShoulders.js';
 import { applyBannerMeadowSurface } from './chroniclesBannerMeadowSurface.js';
 import { createBannerEarthBanks } from './chroniclesBannerEarthBanks.js';
+import { createBannerCitySkyline } from './chroniclesBannerCitySkyline.js';
 import { buildChroniclesEnemyVisual } from '../chroniclesEnemyVisualRegistry.js';
 import { buildChroniclesSpriteBillboard, chroniclesHasSpriteBillboard } from './chroniclesSpriteBillboards.js';
 import { buildChroniclesTownNoticeBoard } from './chroniclesTownNoticeBoard3D.js';
@@ -1246,6 +1247,8 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
   scene.add(skyDome);
   if (bannerTrail && width === 21 && height === 15) {
     scene.add(createBannerWoodlandMist(sceneCenter, coarsePointer));
+    const skyline = createBannerCitySkyline({ grid, center: sceneCenter, coarsePointer });
+    if (skyline) scene.add(skyline);
   }
   // Book One shopfronts need a directional key to reveal dressed stone,
   // projecting eaves and recessed windows. Leave wilderness lighting intact.
