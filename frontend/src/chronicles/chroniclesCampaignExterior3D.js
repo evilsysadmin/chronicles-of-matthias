@@ -1193,7 +1193,8 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
   const paver = material(naturalPath ? (wildTrackStyle?.tint ?? 0xffffff)
     : (roadMap ? 0xcabfa6 : 0xddd3bf), {
     map: wildTrackStyle ? chroniclesPixelTexture(wildTrackStyle.texture)
-      : bannerTrail || (naturalTerraTrail && scenePlan.biome === 'plains')
+      : bannerTrail ? chroniclesPixelTexture('bannertrack')
+      : naturalTerraTrail && scenePlan.biome === 'plains'
       ? chroniclesPixelTexture('woodlandpath')
       : heathB2 || naturalTerraTrail
         ? chroniclesPixelTexture('heathpath') : swordhavenSurfaceTexture('cobble'),
