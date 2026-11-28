@@ -382,7 +382,7 @@ try {
       cycle.sync(noon);
       camera.position.set((spawn.x - center.x) * CELL, EYE_HEIGHT,
         (spawn.y - center.y) * CELL);
-      camera.rotation.set(0, -spawn.direction * Math.PI / 2, 0);
+      camera.rotation.set(0, spawn.direction === 0 ? 0 : -spawn.direction * Math.PI / 2, 0);
       dome.position.copy(camera.position);
       renderer.render(scene, camera);
       const baseline = pixelBuffer();
