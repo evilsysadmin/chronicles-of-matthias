@@ -373,6 +373,56 @@ try {
         meanRgbDifference: delta / (count * 3), shaderErrors: [...shaderErrors],
         panoramaVisible: panorama.visible, visibleBanks: banks.filter(bank => bank.visible).length };
     };
+    // Preserve the canonical south approach and its solar audit. After
+    // those captures, reuse this exact scene/context at the AUTHORED spawn.
+    // No camera tilt, scenery rearrangement, new browser or fake weather.
+    window.chroniclesSmokeSpawnAudit = () => {
+      const spawn = map.partyStart;
+      if (map.grid[spawn.y]?.[spawn.x] !== '.') throw new Error('C3 spawn blocked');
+      cycle.sync(noon);
+      camera.position.set((spawn.x - center.x) * CELL, EYE_HEIGHT,
+        (spawn.y - center.y) * CELL);
+      camera.rotation.set(0, -spawn.direction * Math.PI / 2, 0);
+      dome.position.copy(camera.position);
+      renderer.render(scene, camera);
+      const baseline = pixelBuffer();
+      const drawCalls = renderer.info.render.calls;
+      const evidence = {};
+      for (const name of ['chronicles-terra-bannerWatchtower',
+        'chronicles-banner-swordhaven-skyline', 'chronicles-terra-bannerGatewayStandard',
+        'chronicles-terra-bannerOldWall', 'chronicles-banner-earth-banks']) {
+        const object = scene.getObjectByName(name);
+        // Secondary additions may not yet be merged; report presence and
+        // visibility independently. Only the established tower is required.
+        if (!object) { evidence[name] = { present: false, pixels: 0 }; continue; }
+        const visible = object.visible;
+        object.visible = false;
+        try {
+          renderer.render(scene, camera);
+          const without = pixelBuffer();
+          let pixels = 0;
+          for (let i = 0; i < baseline.length; i += 4) {
+            const delta = Math.abs(baseline[i] - without[i])
+              + Math.abs(baseline[i + 1] - without[i + 1])
+              + Math.abs(baseline[i + 2] - without[i + 2]);
+            if (delta > 12) pixels++;
+          }
+          evidence[name] = { present: true, pixels };
+        } finally {
+          object.visible = visible;
+        }
+      }
+      renderer.render(scene, camera);
+      const restored = pixelBuffer();
+      let changed = 0;
+      for (let i = 0; i < baseline.length; i += 4) {
+        if (Math.abs(baseline[i] - restored[i]) + Math.abs(baseline[i + 1] - restored[i + 1])
+          + Math.abs(baseline[i + 2] - restored[i + 2]) > 12) changed++;
+      }
+      return { cell: spawn.x + ',' + spawn.y, yaw: camera.rotation.y, pitch: camera.rotation.x,
+        eyeHeight: camera.position.y, minute: noon, drawCalls, evidence,
+        restoredChangedFraction: changed / (width * height), shaderErrors: [...shaderErrors] };
+    };
     window.chroniclesSmokeSolarFrame = phase => {
       if (!Object.hasOwn(phases, phase)) throw new Error('Unknown solar audit phase');
       const minute = phases[phase];
