@@ -559,7 +559,7 @@ export function chroniclesBrezalShrubGeometry({ coarsePointer = false } = {}) {
  * existing masses, draw calls, vegetation placement and collision are intact.
  * Other biomes and maps continue to use chroniclesOrganicCanopyGeometry.
  */
-export function chroniclesWoodlandLeafMassGeometry({ coarsePointer = false } = {}) {
+export function chroniclesWoodlandLeafMassGeometry({ coarsePointer = false, lobePhase = 0 } = {}) {
   // One more latitude and meridian round the old angular mobile cap.
   // Desktop geometry and all non-woodland foliage remain unchanged.
   const geometry = new THREE.SphereGeometry(1, coarsePointer ? 6 : 10,
@@ -581,8 +581,13 @@ export function chroniclesWoodlandLeafMassGeometry({ coarsePointer = false } = {
     const equator = coarsePointer && Math.abs(y) < 0.1 ? 0.82 : 1;
     const vertical = y * (y < 0 ? 0.77 : 0.93) + touchShoulderLift
       + 0.024 * Math.sin(4 * a + 0.67) * (1 - Math.abs(y));
-    positions.setXYZ(i, x * scallop * skirt * equator, vertical,
-      z * (scallop + 0.024 * Math.sin(2 * a + y * 2.0)) * skirt * equator);
+    // Secondary branch masses have independent leaf-edge recesses. Keep
+    // the old outer envelope (no expansion into the tower sightline) and
+    // anchor the deformation at the poles so shared seams remain closed.
+    const recess = lobePhase === 0 ? 1 : 1 - 0.13 * (1 - y * y)
+      * (0.5 + 0.5 * Math.sin(3 * a + lobePhase + 2.1 * y));
+    positions.setXYZ(i, x * scallop * skirt * equator * recess, vertical,
+      z * (scallop + 0.024 * Math.sin(2 * a + y * 2.0)) * skirt * equator * recess);
   }
   positions.needsUpdate = true;
   // Sphere normals already interpolate continuously over the lobes and
@@ -644,7 +649,7 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
   ];
   const pieces = lobes.map(([offset, scale], index) => {
     const shape = woodland
-      ? chroniclesWoodlandLeafMassGeometry({ coarsePointer })
+      ? chroniclesWoodlandLeafMassGeometry({ coarsePointer, lobePhase: index * 1.73 })
       : chroniclesOrganicCanopyGeometry({ coarsePointer });
     const positions = shape.getAttribute('position');
     const lower = new THREE.Color(tones[index][0]);
