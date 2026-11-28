@@ -151,6 +151,22 @@ try {
               assert.deepEqual(frame.shaderErrors, []);
             }
           }
+          const spawn = await page.evaluate(() => window.chroniclesSmokeSpawnAudit());
+          const spawnFile = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn.png';
+          await page.screenshot({ path: spawnFile });
+          console.log('CHRONICLES_C3_SPAWN_AUDIT width=' + width + ' ' + JSON.stringify(spawn));
+          assert.deepEqual(spawn.shaderErrors, []);
+          assert.equal(spawn.cell, '10,7');
+          assert.equal(spawn.yaw, 0);
+          assert.equal(spawn.pitch, 0);
+          assert.equal(spawn.eyeHeight, 1.62);
+          assert.ok(spawn.drawCalls > 0 && spawn.drawCalls < 160);
+          assert.ok(spawn.restoredChangedFraction < 0.001, 'Spawn audit must restore the original framebuffer');
+          assert.ok((await stat(spawnFile)).size > 20000);
+          assert.ok(spawn.evidence['chronicles-terra-bannerWatchtower'].present,
+            'Existing landmark must remain in the actual scene');
+          // Record the real pixel counts first; do not set a visibility
+          // threshold until the two actual spawn captures establish a baseline.
           assert.deepEqual(errors, [], 'No browser errors during solar audit');
         } else if (mapId === 'terra-e2') {
           assert.ok(Number(state.cragCount) > 0, 'Real blocked ridges must render');
