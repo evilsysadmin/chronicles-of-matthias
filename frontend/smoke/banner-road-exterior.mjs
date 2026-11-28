@@ -147,7 +147,7 @@ try {
       assert.equal(Number(state.groundAtlasSize), 128);
       assert.equal(Number(state.groundRepeat), 7);
       assert.equal(Number(state.groundCount), 1);
-      assert.equal(state.roadSurfaceKind, 'woodlandpath',
+      assert.equal(state.roadSurfaceKind, 'bannertrack',
         'The genuine Banner Road must render its packed-earth trail, not Swordhaven cobbles');
       assert.equal(Number(state.roadSurfaceAtlasSize), 128,
         'Earth and grit must share a bounded local 128px texture atlas');
