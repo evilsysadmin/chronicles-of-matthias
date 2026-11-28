@@ -3254,10 +3254,12 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
     }
   }
   if (denseMeadow && width === 21 && height === 15 && grid[1]?.[10] === '.') {
-    // Align with the actual Swordhaven exit; keep the foundation entirely
-    // beyond the north boundary and the visual target just off the path axis.
-    const [wx, wz] = toWorld(10.65, -2.5);
-    p.add('bannerWatchtower', [wx, 0, wz]);
+    // The real desktop/mobile POV showed the upper tower obscured by the
+    // eastern gateway crown. Center its silhouette in the actual gap and
+    // raise the lookout above that canopy without moving a single tree.
+    // Foundation stays in the non-playable north ring.
+    const [wx, wz] = toWorld(10, -2.5);
+    p.add('bannerWatchtower', [wx, 0, wz], { scale: [1.10, 1.28, 1.10] });
   }
   if (mapId === 'terra-a2' && biome === 'coast' && width >= 9 && height >= 3) {
     // North cliff, fully in the decorative ring, independent of LOD thinning.
