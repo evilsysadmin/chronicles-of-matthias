@@ -606,6 +606,18 @@ export function chroniclesWoodlandLeafMassGeometry({ coarsePointer = false, lobe
  * taller, asymmetrically stepped canopy silhouette instead of a wide,
  * nearly horizontal mushroom cap. Other locations retain original art.
  */
+// Baked, direction-independent leaf transmission and occlusion. Exposed
+// leaf tips receive soft warm bounce; deep pockets retain a subtle cool
+// contrast. Actual sun/weather remains the responsibility of scene lights.
+export function chroniclesBannerCanopyLight(y, outward) {
+  const height = THREE.MathUtils.smoothstep(y, -0.55, 0.95);
+  const exposure = THREE.MathUtils.smoothstep(outward, 0.05, 0.85);
+  return {
+    bounce: 0.035 + 0.11 * exposure * (0.45 + 0.55 * height),
+    occlusion: 0.065 * (1 - exposure) * (1 - 0.65 * height),
+  };
+}
+
 export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodland = false } = {}) {
   const originalLobes = [
     [[0, 0.04, 0], [0.83, 0.78, 0.83]],
@@ -684,12 +696,16 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
     const local = new THREE.Vector3(), envelope = new THREE.Vector3();
     const tint = new THREE.Color(), shared = new THREE.Color();
     const lower = new THREE.Color('#c6d9c0'), upper = new THREE.Color('#f7f8e9');
+    const bounceTint = new THREE.Color('#fff6d8');
+    const pocketTint = new THREE.Color('#9bb49c');
     for (let i = 0; i < p.count; i++) {
       local.fromBufferAttribute(normals, i).normalize();
       envelope.set(p.getX(i), (p.getY(i) - 0.10) * 0.80, (p.getZ(i) - 0.12) * 0.78);
+      let outward = 0;
       if (envelope.lengthSq() > 0.0001) {
         envelope.normalize();
-        const blend = 0.56 * THREE.MathUtils.smoothstep(local.dot(envelope), 0.05, 0.65);
+        outward = local.dot(envelope);
+        const blend = 0.56 * THREE.MathUtils.smoothstep(outward, 0.05, 0.65);
         local.lerp(envelope, blend).normalize();
         normals.setXYZ(i, local.x, local.y, local.z);
       }
@@ -697,6 +713,8 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
       // per-ball reset while preserving 30% of local foliage pigment.
       shared.copy(lower).lerp(upper, THREE.MathUtils.smoothstep(p.getY(i), -0.55, 0.95));
       tint.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i)).lerp(shared, 0.70);
+      const light = chroniclesBannerCanopyLight(p.getY(i), outward);
+      tint.lerp(bounceTint, light.bounce).lerp(pocketTint, light.occlusion);
       colors.setXYZ(i, tint.r, tint.g, tint.b);
     }
     normals.needsUpdate = true;
