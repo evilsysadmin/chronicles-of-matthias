@@ -8,6 +8,7 @@ import {
 } from './chroniclesSwordhaven3D.js';
 import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
 import { createBannerRoadShoulders, applyBannerRoadBend } from './chroniclesRoadsideShoulders.js';
+import { createBannerEarthBanks } from './chroniclesBannerEarthBanks.js';
 import { buildChroniclesEnemyVisual } from '../chroniclesEnemyVisualRegistry.js';
 import { buildChroniclesSpriteBillboard, chroniclesHasSpriteBillboard } from './chroniclesSpriteBillboards.js';
 import { buildChroniclesTownNoticeBoard } from './chroniclesTownNoticeBoard3D.js';
@@ -1345,6 +1346,10 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
   terrain.position.y = -0.19;
   terrain.receiveShadow = true;
   scene.add(terrain);
+  if (bannerTrail) {
+    const banks = createBannerEarthBanks({ grid, center: sceneCenter, terrain, coarsePointer });
+    if (banks) scene.add(banks);
+  }
   // Sample the rendered triangles, not the continuous design function:
   // coarse terrain interpolation is authoritative for scenery placement.
   // This runs only during construction, never during a frame.
