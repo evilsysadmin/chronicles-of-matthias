@@ -8,6 +8,7 @@ import {
 } from './chroniclesSwordhaven3D.js';
 import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
 import { createBannerRoadShoulders, applyBannerRoadBend } from './chroniclesRoadsideShoulders.js';
+import { applyBannerMeadowSurface } from './chroniclesBannerMeadowSurface.js';
 import { buildChroniclesEnemyVisual } from '../chroniclesEnemyVisualRegistry.js';
 import { buildChroniclesSpriteBillboard, chroniclesHasSpriteBillboard } from './chroniclesSpriteBillboards.js';
 import { buildChroniclesTownNoticeBoard } from './chroniclesTownNoticeBoard3D.js';
@@ -1180,6 +1181,7 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
       : heathB2 ? terraGroundTexture('heath')
       : biome?.texture ? terraGroundTexture(biome.texture) : swordhavenGrassTexture(),
   });
+  if (bannerTrail) applyBannerMeadowSurface(earth);
   const stone = village ? village.stone
     : material(biome?.rock ?? (roadMap ? 0x8f8a7e : 0xb9b09f), { map: swordhavenSurfaceTexture('masonry') });
   // Real wilderness gets packed-earth paths rather than Swordhaven's cream
