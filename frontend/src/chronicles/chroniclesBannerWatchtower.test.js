@@ -39,6 +39,21 @@ describe('Banner Road distant Swordhaven watchtower', () => {
     const bounds = tower.geometry.boundingBox.clone().applyMatrix4(matrix);
     expect(bounds.max.z).toBeLessThan((-center.y - 0.5) * 4);
     expect(bounds.min.z).toBeGreaterThan((-center.y - 3.5) * 4);
+    // The actual spawn-facing vista is centered on the upper tower, not
+    // behind the right-hand canopy as in the previous real POV captures.
+    expect(bounds.getCenter(new THREE.Vector3()).x).toBeCloseTo(0, 5);
+    expect(bounds.max.y).toBeCloseTo(14.55 * 1.28, 4);
+    scene.updateMatrixWorld(true);
+    const origin = new THREE.Vector3(0, 1.62, 0);
+    const obstacles = [tower, scene.getObjectByName('chronicles-terra-crown'),
+      scene.getObjectByName('chronicles-terra-broadleafTrunk')].filter(Boolean);
+    const visible = [-0.8, 0, 0.8].some(x => {
+      const target = new THREE.Vector3(x, 13.2, 0).applyMatrix4(matrix);
+      const direction = target.sub(origin).normalize();
+      const hits = new THREE.Raycaster(origin, direction).intersectObjects(obstacles, false);
+      return hits[0]?.object === tower;
+    });
+    expect(visible).toBe(true);
     const peer = buildTerraScenery({ ...args, coarsePointer: !coarsePointer })
       .getObjectByName(tower.name);
     expect([...peer.instanceMatrix.array]).toEqual([...tower.instanceMatrix.array]);
