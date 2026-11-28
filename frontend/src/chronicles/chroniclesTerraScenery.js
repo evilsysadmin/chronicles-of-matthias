@@ -1743,6 +1743,45 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
   return geometry;
 }
 
+// Remnants of an old dry-stone boundary, not a new obstruction. Large
+// irregular blocks and staggered courses share one low-poly stone batch.
+export function chroniclesBannerOldWallGeometry({ coarsePointer = false } = {}) {
+  const pieces = [];
+  const tones = ['#a29b84', '#b4aa92', '#8c8b79', '#aaa08c'].map(hex => new THREE.Color(hex));
+  for (let course = 0; course < 2; course++) {
+    const count = (coarsePointer ? 4 : 6) - course;
+    const span = course ? 2.93 : 3.42;
+    const step = span / count;
+    for (let i = 0; i < count; i++) {
+      const x = -span / 2 + (i + 0.5) * step;
+      const h = course ? 0.36 + 0.08 * Math.sin(i * 2.7 + 0.4) : 0.43;
+      const depth = course ? 0.52 : 0.66;
+      const block = new THREE.BoxGeometry(step * 0.985, h, depth);
+      const pos = block.getAttribute('position');
+      const rgb = [];
+      const base = tones[(i + course * 2) % tones.length];
+      for (let v = 0; v < pos.count; v++) {
+        const px = pos.getX(v), py = pos.getY(v), pz = pos.getZ(v);
+        const top = py > 0;
+        const skew = 0.93 + 0.05 * Math.sin(i * 1.8 + Math.sign(pz) * 0.7 + course);
+        pos.setXYZ(v, x + px * skew, (course ? 0.32 : -0.08) + py + h / 2
+          + (top ? 0.045 * Math.sin(i * 2.1 + Math.sign(px) * 1.5 + Math.sign(pz)) : 0),
+          pz * (top ? 0.87 : 1));
+        const shade = base.clone().lerp(new THREE.Color('#606c4c'), top ? 0.10 : 0.34);
+        rgb.push(shade.r, shade.g, shade.b);
+      }
+      block.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+      block.computeVertexNormals();
+      pieces.push(block);
+    }
+  }
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach(piece => piece.dispose());
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = false, brezalBackdrop = false) {
   // The highland-specific stone stays inside the existing boulder, crag
   // and pebble batches. B2 heath, snow, forest and marsh rock stay intact.
@@ -1752,6 +1791,8 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
     map: rockMap, flatShading: coarsePointer, ...opts,
   });
   return {
+    bannerOldWall: () => [chroniclesBannerOldWallGeometry({ coarsePointer }),
+      roundedRock(0xffffff, { vertexColors: true, flatShading: true })],
     bannerGatewayStandard: () => [chroniclesBannerGatewayStandardGeometry({ coarsePointer }),
       lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide, roughness: 0.93 })],
     bannerWatchtower: () => [chroniclesBannerWatchtowerGeometry(),
@@ -3252,6 +3293,17 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
     }
   }
 
+  if (denseMeadow && width === 21 && height === 15) {
+    // Short surviving boundary fragments on the approach-facing side of
+    // already solid cells, leaving both gateway standards and road clear.
+    for (const x of [8, 12, 13]) {
+      if (grid[4]?.[x] !== '#') continue;
+      const [wx, wz] = toWorld(x, 4);
+      p.add('bannerOldWall', [wx, 0, wz + 1.48], {
+        scale: [x === 13 ? 0.78 : 1, x === 13 ? 0.76 : 1, 1],
+      });
+    }
+  }
   if (denseMeadow && width === 21 && height === 15
       && grid[4]?.[9] === '#' && grid[4]?.[10] === '.' && grid[4]?.[11] === '#') {
     for (const side of [-1, 1]) {
