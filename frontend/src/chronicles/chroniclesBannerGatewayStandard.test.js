@@ -10,6 +10,16 @@ describe('Banner Road civic gateway standards', () => {
     const pos = geometry.getAttribute('position');
     const colors = geometry.getAttribute('color');
     expect(colors.count).toBe(pos.count);
+    const flex = geometry.getAttribute('clothFlex');
+    const cols = coarsePointer ? 4 : 8;
+    const clothStart = pos.count - (cols + 1) * 7;
+    expect(flex.count).toBe(pos.count);
+    for (let i = 0; i < clothStart; i++) expect(flex.getX(i)).toBe(0);
+    for (let row = 0; row <= 6; row++) {
+      for (let col = 0; col <= cols; col++) {
+        expect(flex.getX(clothStart + row * (cols + 1) + col)).toBeCloseTo((row / 6) ** 2, 6);
+      }
+    }
     expect(geometry.getAttribute('uv').count).toBe(pos.count);
     expect(geometry.index.count / 3).toBeLessThan(200);
     expect(geometry.boundingBox.min.y).toBeCloseTo(0);
@@ -33,6 +43,16 @@ describe('Banner Road civic gateway standards', () => {
     expect(mesh.count).toBe(2);
     expect(mesh.castShadow).toBe(false);
     expect(mesh.material.vertexColors).toBe(true);
+    expect(mesh.material.customProgramCacheKey()).toContain('chronicles-banner-cloth-wind-v1');
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader };
+    mesh.material.onBeforeCompile(shader);
+    expect(shader.vertexShader).toContain('attribute float clothFlex;');
+    expect(shader.vertexShader).toContain('clothFlex * chroniclesWindStrength');
+    expect(shader.vertexShader).not.toContain('smoothstep(0.025, 0.33, position.y)');
+    expect(mesh.boundingSphere).not.toBeNull();
+    const padded = mesh.boundingSphere.radius;
+    mesh.computeBoundingSphere();
+    expect(padded - mesh.boundingSphere.radius).toBeCloseTo(0.22, 6);
     const matrix = new THREE.Matrix4();
     for (let i = 0; i < 2; i++) {
       mesh.getMatrixAt(i, matrix);

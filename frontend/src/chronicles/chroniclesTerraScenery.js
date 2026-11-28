@@ -1690,6 +1690,7 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
     const rgb = [];
     for (let i = 0; i < g.getAttribute('position').count; i++) rgb.push(color.r, color.g, color.b);
     g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+    g.setAttribute('clothFlex', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count), 1));
     parts.push(g);
   };
   add(new THREE.CylinderGeometry(0.055, 0.085, 3.48, 6).translate(0, 1.74, 0), '#65503a');
@@ -1698,7 +1699,7 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
   add(new THREE.CylinderGeometry(0.20, 0.25, 0.17, 8).translate(0, 0.085, 0), '#918574');
   const columns = coarsePointer ? 4 : 8;
   const rows = 6;
-  const pos = [], uv = [], colors = [], index = [];
+  const pos = [], uv = [], colors = [], index = [], flex = [];
   const crimson = new THREE.Color('#963e3e'), gold = new THREE.Color('#d6b66a');
   const shade = new THREE.Color();
   for (let y = 0; y <= rows; y++) {
@@ -1710,6 +1711,7 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
       pos.push(px, 3.09 - v * 1.52 + notch,
         0.06 + 0.085 * Math.sin(u * Math.PI * 3.0) * v);
       uv.push(u, 1 - v);
+      flex.push(v * v);
       const trim = x === 0 || x === columns || y === 0 || y === rows;
       const emblem = Math.abs(u - 0.5) <= 0.25 && (y === 2 || y === 3)
         || x === columns / 2 && y >= 1 && y <= 4;
@@ -1725,6 +1727,7 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
   cloth.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   cloth.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   cloth.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  cloth.setAttribute('clothFlex', new THREE.Float32BufferAttribute(flex, 1));
   cloth.setIndex(index);
   cloth.computeVertexNormals();
   parts.push(cloth);
