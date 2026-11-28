@@ -163,10 +163,24 @@ try {
           assert.ok(spawn.drawCalls > 0 && spawn.drawCalls < 160);
           assert.ok(spawn.restoredChangedFraction < 0.001, 'Spawn audit must restore the original framebuffer');
           assert.ok((await stat(spawnFile)).size > 20000);
-          assert.ok(spawn.evidence['chronicles-terra-bannerWatchtower'].present,
-            'Existing landmark must remain in the actual scene');
-          // Record the real pixel counts first; do not set a visibility
-          // threshold until the two actual spawn captures establish a baseline.
+          // #1669 real spawn baseline (390 / 1280):
+          // tower 17037 / 14562, standards 7138 / 8048, earth banks
+          // 1126 / 7104, old wall 0 / 18553. Keep a conservative margin
+          // below the measured contribution to tolerate art/driver changes.
+          const minimum = {
+            'chronicles-terra-bannerWatchtower': coarse ? 4000 : 3500,
+            'chronicles-terra-bannerGatewayStandard': coarse ? 1700 : 1900,
+            'chronicles-banner-earth-banks': coarse ? 250 : 1700,
+            'chronicles-terra-bannerOldWall': coarse ? 0 : 4500,
+            // #1668 merged after the #1669 baseline; measure it now.
+            'chronicles-banner-swordhaven-skyline': 0,
+          };
+          for (const [name, pixels] of Object.entries(minimum)) {
+            const measured = spawn.evidence[name];
+            assert.ok(measured?.present, name + ' must remain in the real C3 scene');
+            assert.ok(measured.pixels >= pixels,
+              name + ' spawn contribution fell below ' + pixels + ' pixels: ' + JSON.stringify(measured));
+          }
           assert.deepEqual(errors, [], 'No browser errors during solar audit');
         } else if (mapId === 'terra-e2') {
           assert.ok(Number(state.cragCount) > 0, 'Real blocked ridges must render');
