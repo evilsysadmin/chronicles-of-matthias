@@ -225,8 +225,13 @@ try {
   // change to unused scenery had passed tests with zero changed mobile pixels.
   const roadPixels = road?.material?.map?.image?.data;
   let dustyMossPixels = 0;
+  const roadSedimentColors = new Set();
+  let roadPebblePixels = 0, roadNonOpaquePixels = 0;
   let oldGreenStainPixels = 0;
   for (let i = 0; i < (roadPixels?.length || 0); i += 4) {
+    roadSedimentColors.add((roadPixels[i] << 16) | (roadPixels[i + 1] << 8) | roadPixels[i + 2]);
+    if (roadPixels[i] === 174 && roadPixels[i + 1] === 161 && roadPixels[i + 2] === 140) roadPebblePixels++;
+    if (roadPixels[i + 3] !== 255) roadNonOpaquePixels++;
     if (roadPixels[i] === 119 && roadPixels[i + 1] === 118
       && roadPixels[i + 2] === 94) dustyMossPixels += 1;
     if (roadPixels[i] === 102 && roadPixels[i + 1] === 116
@@ -373,6 +378,9 @@ try {
     roadSurfaceKind: road?.material?.map?.userData?.chroniclesPixelArt?.kind || 'none',
     roadSurfaceAtlasSize: String(road?.material?.map?.image?.width || 0),
     roadDustyMossFraction: String(dustyMossFraction),
+    roadSedimentColors: String(roadSedimentColors.size),
+    roadPebblePixels: String(roadPebblePixels),
+    roadNonOpaquePixels: String(roadNonOpaquePixels),
     roadOldGreenStains: String(oldGreenStainPixels),
     edgeFringeCount: String(edgeFringeCount),
     edgeFringeMaxIntrusion: String(edgeFringeMaxIntrusion),
