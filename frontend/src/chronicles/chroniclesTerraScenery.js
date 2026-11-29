@@ -618,6 +618,17 @@ export function chroniclesBannerCanopyLight(y, outward) {
   };
 }
 
+// Broad, irregular leaf clusters break up the continuous dark underside
+// visible from the real C3 spawn. Bake the lift into existing vertex colors;
+// no new geometry, material, light or shader work. The top stays unchanged.
+export function chroniclesBannerCanopyClusterLift(x, y, z, outward) {
+  const underside = 1 - THREE.MathUtils.smoothstep(y, -0.28, 0.65);
+  const exposure = THREE.MathUtils.smoothstep(outward, -0.15, 0.75);
+  const cluster = 0.5 + 0.32 * Math.sin(x * 5.7 + z * 3.1 + y * 2.3)
+    + 0.18 * Math.cos(z * 6.3 - x * 2.7 + y * 4.1);
+  return underside * exposure * (0.045 + 0.15 * cluster);
+}
+
 export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodland = false } = {}) {
   const originalLobes = [
     [[0, 0.04, 0], [0.83, 0.78, 0.83]],
@@ -698,6 +709,7 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
     const lower = new THREE.Color('#c6d9c0'), upper = new THREE.Color('#f7f8e9');
     const bounceTint = new THREE.Color('#fff6d8');
     const pocketTint = new THREE.Color('#9bb49c');
+    const clusterTint = new THREE.Color('#e0e9bb');
     for (let i = 0; i < p.count; i++) {
       local.fromBufferAttribute(normals, i).normalize();
       envelope.set(p.getX(i), (p.getY(i) - 0.10) * 0.80, (p.getZ(i) - 0.12) * 0.78);
@@ -715,6 +727,8 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
       tint.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i)).lerp(shared, 0.70);
       const light = chroniclesBannerCanopyLight(p.getY(i), outward);
       tint.lerp(bounceTint, light.bounce).lerp(pocketTint, light.occlusion);
+      tint.lerp(clusterTint, chroniclesBannerCanopyClusterLift(
+        p.getX(i), p.getY(i), p.getZ(i), outward));
       colors.setXYZ(i, tint.r, tint.g, tint.b);
     }
     normals.needsUpdate = true;
