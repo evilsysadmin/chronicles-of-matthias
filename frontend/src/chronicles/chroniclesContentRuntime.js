@@ -402,6 +402,32 @@ function damageParty(state, effect) {
   };
 }
 
+// A reciprocal entrance belongs to the destination, not its generic spawn
+// or the direction the party happened to face when confirming travel.
+// Perimeter gateways use the same north/east/south/west priority as the
+// exterior art; dungeon wall doors use the first actual wall in that order.
+export function chroniclesArrivalDirection(map, entry, point) {
+  const { x, y } = point;
+  const grid = map.grid;
+  const width = grid[0]?.length || 0;
+  const height = grid.length;
+  const blocked = ({ dx, dy }) => grid[y + dy]?.[x + dx] === '#';
+  const walls = CARDINAL_DIRECTIONS.map((side, index) => ({ ...side, index }));
+  const preferred = walls.find(side => side.key === entry.wallSide && blocked(side));
+  const perimeter = walls.find(side => blocked(side) && (
+    (side.key === 'north' && y === 1)
+    || (side.key === 'east' && x === width - 2)
+    || (side.key === 'south' && y === height - 2)
+    || (side.key === 'west' && x === 1)
+  ));
+  // A floor hatch (e.g. Swordhaven's sewer grate) has no horizontal door.
+  // Preserve its authored default rather than invent a wall-facing portal.
+  const dungeonWall = (!map.regionKind || map.regionKind === 'dungeon')
+    ? walls.find(blocked) : null;
+  const door = preferred || perimeter || dungeonWall;
+  return door ? (door.index + 2) % 4 : map.partyStart.direction;
+}
+
 export function chroniclesApplyContentEffects(state, effects, adapters = {}) {
   return (effects || []).reduce((next, effect) => {
     if (effect.type === 'set' && effect.key) return { ...next, [effect.key]: effect.value };
@@ -414,7 +440,8 @@ export function chroniclesApplyContentEffects(state, effects, adapters = {}) {
       if (!point) {
         throw new Error(`Chronicles transition to ${destination.id} has missing entry exit ${effect.entryExitId}`);
       }
-      return { ...arrived, x: point.x, y: point.y };
+      return { ...arrived, x: point.x, y: point.y,
+        direction: chroniclesArrivalDirection(destination, entry, point) };
     }
     if (effect.type === 'grant-item') return grantItem(next, effect);
     if (effect.type === 'consume-item') return consumeItem(next, effect);
