@@ -1818,9 +1818,11 @@ export function chroniclesBannerOldWallGeometry({ coarsePointer = false } = {}) 
 }
 
 function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = false, brezalBackdrop = false) {
-  // The highland-specific stone stays inside the existing boulder, crag
-  // and pebble batches. B2 heath, snow, forest and marsh rock stay intact.
-  const rockMap = texture(naturalHighlands ? 'uplandrock' : 'rock');
+  // The actual Banner Road spawn framebuffer shows a near-black checker
+  // pattern on foreground boulders and dry-stone walls. Reuse the muted
+  // weathered mineral atlas already used by native highlands, not the
+  // architectural limestone courses. Other biomes retain their rock map.
+  const rockMap = texture(naturalHighlands || woodland ? 'uplandrock' : 'rock');
   const rock = (color) => lit(color, { map: rockMap, flatShading: true });
   const roundedRock = (color, opts = {}) => lit(color, {
     map: rockMap, flatShading: coarsePointer, ...opts,
