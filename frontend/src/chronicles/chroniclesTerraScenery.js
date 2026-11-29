@@ -750,6 +750,17 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
  * row of rounded green balloons. The generic meadow shrub stays unchanged
  * and both versions retain the same 40/240-triangle budget.
  */
+// Recess upper foliage in irregular, alternating scallops. Keep the
+// soil-contact skirt and vertical profile unchanged, with no expansion
+// towards the road. Use shared coordinates so the lobes read as one shrub.
+export function chroniclesBannerShrubContour(x, y, z) {
+  const shoulder = THREE.MathUtils.smoothstep(y, -0.46, 0.14);
+  const field = 0.5 + 0.32 * Math.sin(x * 7.1 + z * 4.6 + y * 3.2)
+    + 0.18 * Math.cos(z * 6.7 - x * 3.3);
+  const recess = 1 - 0.19 * shoulder * field;
+  return [x * recess, y, z * recess];
+}
+
 export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland = false } = {}) {
   const lobes = woodland ? [
     [[0.04, -0.24, -0.02], [0.83, 0.49, 0.72]],
@@ -773,6 +784,17 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
   const merged = mergeGeometries(pieces, false);
   pieces.forEach(shape => shape.dispose());
   if (!merged) throw new Error('Unable to merge Chronicles meadow shrub');
+  if (woodland) {
+    const positions = merged.getAttribute('position');
+    for (let i = 0; i < positions.count; i += 1) {
+      positions.setXYZ(i, ...chroniclesBannerShrubContour(
+        positions.getX(i), positions.getY(i), positions.getZ(i)));
+    }
+    positions.needsUpdate = true;
+    // Retain the existing smooth source normals and all UV seams, as
+    // with the original organic canopy deformation.
+    merged.computeBoundingBox();
+  }
   merged.computeBoundingSphere();
   return merged;
 }
