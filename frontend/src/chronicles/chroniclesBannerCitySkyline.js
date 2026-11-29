@@ -16,8 +16,25 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
     parts.push(geometry);
   };
-  const box = (w, h, d, x, y, z, hex) =>
-    add(new THREE.BoxGeometry(w, h, d), x, y, z, hex);
+  // BoxGeometry's default UVs stretch one atlas across every face, from
+  // tiny merlons to the entire curtain wall. Project in shared skyline
+  // coordinates so adjacent masonry has the same physical course height.
+  // The 10-course atlas repeats every 4 world units (0.4 per course).
+  const box = (w, h, d, x, y, z, hex) => {
+    const geometry = new THREE.BoxGeometry(w, h, d);
+    const pos = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i) + x;
+      const py = pos.getY(i) + y;
+      const pz = pos.getZ(i) + z;
+      if (Math.abs(normal.getY(i)) > 0.5) uv.setXY(i, px / 4, -pz / 4);
+      else if (Math.abs(normal.getX(i)) > 0.5) uv.setXY(i, pz / 4, py / 4);
+      else uv.setXY(i, px / 4, py / 4);
+    }
+    add(geometry, x, y, z, hex);
+  };
   // The central cylindrical landmark remains the tallest and closest
   // structure. The lateral silhouettes stay visibly subordinate.
   box(18.4, 8.2, 1.1, 0, 3.9, 0.30, '#9c9e94');
