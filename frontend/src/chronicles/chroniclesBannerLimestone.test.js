@@ -37,6 +37,24 @@ describe('Banner Road pale limestone fortifications', () => {
     expect(tower.material.color.getHex()).toBe(0xffffff);
     expect(tower.castShadow).toBe(false);
     expect(skyline.castShadow).toBe(false);
-    expect(scenery.getObjectByName('chronicles-terra-boulder').material.map.userData.chroniclesPixelArt.kind).toBe('rock');
+    const rock = scenery.getObjectByName('chronicles-terra-boulder');
+    const wall = scenery.getObjectByName('chronicles-terra-bannerOldWall');
+    const mineral = chroniclesPixelTexture('uplandrock');
+    expect(rock.material.map).toBe(mineral);
+    expect(wall.material.map).toBe(mineral);
+    expect(mineral).not.toBe(tower.material.map);
+    expect(mineral.magFilter).toBe(THREE.LinearFilter);
+    expect(mineral.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+    const generic = buildTerraScenery({ ...args, mapId: 'terra-c4' });
+    expect(generic.getObjectByName(rock.name).material.map).toBe(chroniclesPixelTexture('rock'));
+    // The shared weathered mineral atlas must not contain the old black
+    // fissure texels; retain its opaque, muted palette.
+    const p = mineral.image.data;
+    for (let i = 0; i < p.length; i += 4) {
+      expect(p[i]).toBeGreaterThanOrEqual(0x77);
+      expect(p[i + 1]).toBeGreaterThanOrEqual(0x7b);
+      expect(p[i + 2]).toBeGreaterThanOrEqual(0x70);
+      expect(p[i + 3]).toBe(255);
+    }
   });
 });
