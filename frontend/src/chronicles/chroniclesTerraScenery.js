@@ -2555,6 +2555,19 @@ export function chroniclesBannerMeadowEdge(grid, x, y) {
   };
 }
 
+// Local plant colonies: retain every existing slot and species, but
+// pull neighboring clumps toward a shared low-frequency habitat nucleus.
+// The convex blend cannot expand the original center-position envelope.
+export function chroniclesBannerMeadowColony(x, y, rawX, rawZ, cover) {
+  const nucleusX = 0.78 * Math.sin(x * 0.48 + y * 0.26);
+  const nucleusZ = 0.78 * Math.cos(y * 0.41 - x * 0.23);
+  const cohesion = 0.14 + 0.24 * THREE.MathUtils.clamp(cover, 0, 1);
+  return [
+    THREE.MathUtils.lerp(rawX, nucleusX, cohesion),
+    THREE.MathUtils.lerp(rawZ, nucleusZ, cohesion),
+  ];
+}
+
 function addBannerRoadMeadow(p, wx, wz, x, y, { coarsePointer = false, nearPath = false, flower = false, edge = null } = {}) {
   // Soft, several-cell patches leave short turf in open areas and fuller,
   // mixed sedges near the woodland. Never a uniform 7-tuft-per-tile stamp.
@@ -2576,8 +2589,9 @@ function addBannerRoadMeadow(p, wx, wz, x, y, { coarsePointer = false, nearPath 
     const rawX = col * 1.12 + (noise(x + i, y, 407) - 0.5) * 0.46;
     const rawZ = row * 1.12 + (noise(y + i, x, 409) - 0.5) * 0.46;
     const pull = (edge?.influence ?? 0) * 0.18;
-    const ox = THREE.MathUtils.lerp(rawX, (edge?.x ?? 0) * 0.95, pull);
-    const oz = THREE.MathUtils.lerp(rawZ, (edge?.z ?? 0) * 0.95, pull);
+    const [colonyX, colonyZ] = chroniclesBannerMeadowColony(x, y, rawX, rawZ, meadowCover);
+    const ox = THREE.MathUtils.lerp(colonyX, (edge?.x ?? 0) * 0.95, pull);
+    const oz = THREE.MathUtils.lerp(colonyZ, (edge?.z ?? 0) * 0.95, pull);
     const variety = noise(x + i * 3, y - i * 5, 733);
     const sedge = variety < (nearPath ? 0.40 : 0.31);
     const width = sedge
