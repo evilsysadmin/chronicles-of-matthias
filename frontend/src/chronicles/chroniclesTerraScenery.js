@@ -1975,6 +1975,16 @@ export function chroniclesBannerTreeCrownProfile(x, y, scale, pale, gateway = fa
   return { family: 'spreading', span: 1.09, height: 0.94, depth: 1.06 };
 }
 
+// Existing blocked-cell shrubs read as repeated oval cushions. Vary their
+// horizontal silhouettes inward only, with coherent patches of narrower
+// and broader foliage. Keep the landmark grove and exterior rings intact.
+export function chroniclesBannerShrubProfile(x, y, eligible = true) {
+  if (!eligible || (y === 4 && x >= 6 && x <= 13) || (x === 20 && y === 7)) return [1, 1];
+  const wave = 0.5 + 0.32 * Math.sin(x * 0.61 + y * 0.38)
+    + 0.18 * Math.cos(x * 0.24 - y * 0.69);
+  return [0.72 + 0.28 * wave, 1 - 0.26 * wave];
+}
+
 function broadleaf(p, wx, wz, x, y, k, scale = 1, bannerRoad = false, woodlandGateway = false, backdrop = false) {
   const s = scale * (0.79 + noise(x, y, k + 21) * 0.65);
   const baseX = (noise(x, y, k + 23) - 0.5) * 2;
@@ -2282,11 +2292,13 @@ const DRESS = {
     }
     if (roll >= 0.35) {
       const shrubScale = woodlandBackdrop?.shrubScale ?? 1;
+      const [shrubX, shrubZ] = chroniclesBannerShrubProfile(x, y,
+        bannerRoad && !big && !woodlandGateway && !gatewayGrove && grid[y]?.[x] === '#');
       p.add('bush', [wx + (noise(x, y, 2) - 0.5) * 2.4, 0.55, wz + (noise(y, x, 2) - 0.5) * 2.4],
         { yaw: noise(x, y, 3) * 6.28,
-          scale: [(1.14 + noise(x, y, 5) * 0.34) * shrubScale,
+          scale: [(1.14 + noise(x, y, 5) * 0.34) * shrubScale * shrubX,
             (0.65 + noise(x, y, 6) * 0.28) * shrubScale,
-            (0.94 + noise(x, y, 7) * 0.36) * shrubScale] });
+            (0.94 + noise(x, y, 7) * 0.36) * shrubScale * shrubZ] });
     }
     // Reusable native-Terra forest/verge recipe: retain a strict subset of
     // the old rubble on actual blocked meadow borders, and fill some gaps
