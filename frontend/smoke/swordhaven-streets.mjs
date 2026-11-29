@@ -328,7 +328,7 @@ try {
       assert.ok(Number(result.roadCount) > 20);
       assert.equal(result.roadRelief, 'false',
         'Natural woodland soil must not retain a cobblestone normal map');
-      assert.equal(result.roadSurfaceKind, 'woodlandpath',
+      assert.equal(result.roadSurfaceKind, 'bannertrack',
         'Real 390px and 1280px Banner Road must use earth and grit, not town stone');
       assert.equal(Number(result.roadSurfaceAtlasSize), 128,
         'Both mobile and desktop reuse the bounded in-memory earth atlas');

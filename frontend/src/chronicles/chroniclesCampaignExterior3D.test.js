@@ -928,7 +928,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     // span: the paving must remain connected without a 0.7m gap every 4m.
     expect(road.geometry.parameters.width).toBeCloseTo(4);
     expect(road.geometry.parameters.depth).toBeCloseTo(4);
-    const pathAtlas = chroniclesPixelTexture('woodlandpath');
+    const pathAtlas = chroniclesPixelTexture('bannertrack');
     expect(road.material.map).toBe(pathAtlas);
     expect(road.material.color.getHex()).toBe(0xffffff);
     expect(road.material.normalMap).toBeNull();
@@ -938,7 +938,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     expect(pathAtlas.image.height).toBe(128);
     expect(pathAtlas.minFilter).toBe(THREE.LinearMipmapLinearFilter);
     expect(pathAtlas.anisotropy).toBe(4);
-    expect(pathAtlas.userData.chroniclesPixelArt.kind).toBe('woodlandpath');
+    expect(pathAtlas.userData.chroniclesPixelArt.kind).toBe('bannertrack');
     const pathColors = new Set();
     let dustyLichen = 0;
     let oldPaintGreen = 0;
@@ -954,14 +954,13 @@ describe('Chronicles file-authored exterior renderer', () => {
       if (r === 0xae && g === 0xa1 && b === 0x8c) pebblePixels += 1;
       if (r > 0xd4 || g > 0xd4 || b > 0xd4) brightPixels += 1;
     }
-    expect(dustyLichen).toBeGreaterThan(300);
-    expect(dustyLichen).toBeLessThan(1000);
+    expect(dustyLichen).toBe(0); // No square painted lichen blocks.
     expect(oldPaintGreen).toBe(0);
     expect(pebblePixels).toBeGreaterThan(10);
     expect(brightPixels).toBe(0);
-    // Seven observable tones plus explicit lichen/gravel counts prove
-    // this is still textured earth, not an unvaried flat brown strip.
-    expect(pathColors.size).toBeGreaterThanOrEqual(7);
+    // Continuous sediment pigments replace the six-tone Bayer checkerboard.
+    expect(pathColors.size).toBeGreaterThan(80);
+    expect(pathAtlas).not.toBe(chroniclesPixelTexture('woodlandpath'));
     expect(road.geometry.parameters).toEqual(cheaper.geometry.parameters);
     expect(road.instanceColor.count).toBe(road.count);
     const matrix = new THREE.Matrix4();
@@ -1168,7 +1167,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     };
     const road = build(bannerRoadFirstBook), other = build(terraC4);
     expect(road).toBeInstanceOf(THREE.InstancedMesh);
-    expect(road.material.map).toBe(chroniclesPixelTexture('woodlandpath'));
+    expect(road.material.map).toBe(chroniclesPixelTexture('bannertrack'));
     expect(road.material.customProgramCacheKey()).toBe('chronicles-c3-cart-wear-erosion-v129:chronicles-c3-bend-width-v102');
     expect(other.material.customProgramCacheKey()).not.toContain('chronicles-c3-bend-width-v102');
     const shader = {

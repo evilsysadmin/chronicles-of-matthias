@@ -147,13 +147,18 @@ try {
       assert.equal(Number(state.groundAtlasSize), 128);
       assert.equal(Number(state.groundRepeat), 7);
       assert.equal(Number(state.groundCount), 1);
-      assert.equal(state.roadSurfaceKind, 'woodlandpath',
+      assert.equal(state.roadSurfaceKind, 'bannertrack',
         'The genuine Banner Road must render its packed-earth trail, not Swordhaven cobbles');
       assert.equal(Number(state.roadSurfaceAtlasSize), 128,
         'Earth and grit must share a bounded local 128px texture atlas');
-      assert.ok(Number(state.roadDustyMossFraction) > 0.025
-        && Number(state.roadDustyMossFraction) < 0.06,
-      'Real Banner Road dirt must have sparse, finely broken earthy lichen');
+      assert.equal(Number(state.roadDustyMossFraction), 0,
+        'Continuous sediment must eliminate the old square lichen pixels');
+      assert.ok(Number(state.roadSedimentColors) > 80,
+        'Live dirt atlas must retain continuous sediment tonal variation');
+      assert.ok(Number(state.roadPebblePixels) > 10 && Number(state.roadPebblePixels) < 200,
+        'Live dirt atlas must retain sparse mineral flecks');
+      assert.equal(Number(state.roadNonOpaquePixels), 0,
+        'Packed earth must remain fully opaque');
       assert.equal(Number(state.roadOldGreenStains), 0,
         'Road atlas must not retain large solid paint-green moss islands');
       assert.equal(state.roadRelief, 'false',

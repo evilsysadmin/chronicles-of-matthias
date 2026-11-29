@@ -48,6 +48,7 @@ const RAMPS = Object.freeze({
   // Separate cached 128px atlas: the authored Banner Road stays identical.
   terrafield: [0x526843, 0x60764c, 0x708658, 0x809668, 0x91a477, 0xa4b58a].map(hex),
   // Banner Road only: compressed loam and small gravel, never masonry joints.
+  bannertrack: [0x554d3b, 0x655840, 0x79674c, 0x8a7656, 0x9a8664, 0xab9979].map(hex),
   woodlandpath: [0x4a4634, 0x5f543b, 0x766447, 0x8a7755, 0xa08d67, 0xb2a07e].map(hex),
   masonry: [0x4a4440, 0x8a8178, 0xb3aa9c, 0xd4cbbb, 0xeee6d6, 0xfff9ec].map(hex),
   stucco: [0xa99c88, 0xd9cfbf, 0xeae2d4, 0xf6efe3, 0xfffaf0].map(hex),
@@ -84,7 +85,7 @@ const RAMPS = Object.freeze({
 });
 
 const SIZES = Object.freeze({
-  grass: 64, meadow: 128, terrafield: 128, woodlandpath: 128, masonry: 64, stucco: 32, timber: 32, roof: 32, cobble: 64, bark: 32, woodlandbark: 64, leaves: 32, woodlandleaves: 32,
+  grass: 64, meadow: 128, terrafield: 128, woodlandpath: 128, bannertrack: 128, masonry: 64, stucco: 32, timber: 32, roof: 32, cobble: 64, bark: 32, woodlandbark: 64, leaves: 32, woodlandleaves: 32,
   snow: 64, sand: 64, ashland: 64, heath: 64, heathpath: 64, ashpath: 64, marshpeat: 64, bogwater: 64, rock: 32, uplandrock: 64,
 });
 
@@ -164,6 +165,19 @@ function sample(kind, x, y, size) {
     if (hash(x, y, 93) > 0.9982) return { color: 0xa9a17a };
     return 0.51 + sward * 0.34 + clover * 0.22 + moss * 0.15
       + fine * 0.17 + grain * 0.08;
+  }
+  if (kind === 'bannertrack') {
+    // Fine compacted sediment, not 4x4 dither or square moss islands.
+    // Only C3 uses this continuously interpolated earthy ramp.
+    const soil = valueNoise(x, y, size, 5, 141) - 0.5;
+    const tread = valueNoise(x, y, size, 13, 142) - 0.5;
+    const gravel = valueNoise(x, y, size, 26, 143) - 0.5;
+    const moss = valueNoise(x, y, size, 17, 144) - 0.5;
+    const grit = valueNoise(x, y, size, 43, 146) - 0.5;
+    if (hash(x, y, 148) > 0.992 && gravel > -0.12) return { color: 0xaea18c };
+    if (hash(x, y, 149) > 0.995 && soil < 0.10) return { color: 0x554d3b };
+    return 0.51 + soil * 0.33 + tread * 0.22 + gravel * 0.13
+      + grit * 0.12 + grain * 0.025 - Math.max(0, moss - 0.12) * 0.24;
   }
   if (kind === 'woodlandpath') {
     // Irregular soil, compacted tread, and sparse pebbles use periodic
@@ -382,6 +396,12 @@ export function chroniclesPixelTexture(kind) {
         rgb = ramp[0];
       } else if (typeof value === 'object') {
         rgb = hex(value.color);
+      } else if (kind === 'bannertrack') {
+        const level = Math.max(0, Math.min(ramp.length - 1, value * (ramp.length - 1)));
+        const lower = Math.floor(level);
+        const upper = Math.min(ramp.length - 1, lower + 1);
+        rgb = ramp[lower].map((channel, i) =>
+          Math.round(channel + (ramp[upper][i] - channel) * (level - lower)));
       } else {
         const dithered = value + BAYER4[(y % 4) * 4 + (x % 4)] / (ramp.length - 1);
         const index = Math.max(0, Math.min(ramp.length - 1, Math.round(dithered * (ramp.length - 1))));
@@ -400,7 +420,7 @@ export function chroniclesPixelTexture(kind) {
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   // Up close every texel is a crisp square; far away mipmaps keep it calm.
   const softTerrain = kind === 'meadow' || kind === 'terrafield'
-    || kind === 'woodlandpath' || kind === 'uplandrock' || kind === 'marshpeat' || kind === 'ashpath' || kind === 'heathpath' || kind === 'heath';
+    || kind === 'bannertrack' || kind === 'woodlandpath' || kind === 'uplandrock' || kind === 'marshpeat' || kind === 'ashpath' || kind === 'heathpath' || kind === 'heath';
   texture.magFilter = softTerrain ? THREE.LinearFilter : THREE.NearestFilter;
   texture.minFilter = softTerrain
     ? THREE.LinearMipmapLinearFilter : THREE.NearestMipmapLinearFilter;
