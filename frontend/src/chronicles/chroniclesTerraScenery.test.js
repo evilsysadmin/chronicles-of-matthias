@@ -1613,8 +1613,13 @@ describe('Terra scenery', () => {
         const pull = habitat.influence*0.18;
         const height = (sedge ? 0.80+noise(x,y+i,421)*0.22 : 0.56+noise(x,y+i,421)*0.65)
           *(1+habitat.influence*0.12);
-        const ox = THREE.MathUtils.lerp(rawX,habitat.x*0.95,pull);
-        const oz = THREE.MathUtils.lerp(rawZ,habitat.z*0.95,pull);
+        // Independently reconstruct the colony nucleus before the existing
+        // forest-edge pull. Keep exact count, position and height checks.
+        const cohesion = 0.14 + 0.24 * cover;
+        const colonyX = rawX * (1 - cohesion) + 0.78 * Math.sin(x * 0.48 + y * 0.26) * cohesion;
+        const colonyZ = rawZ * (1 - cohesion) + 0.78 * Math.cos(y * 0.41 - x * 0.23) * cohesion;
+        const ox = THREE.MathUtils.lerp(colonyX,habitat.x*0.95,pull);
+        const oz = THREE.MathUtils.lerp(colonyZ,habitat.z*0.95,pull);
         if (pull > 0) influenced++; else unaffected++;
         expected[sedge?'meadowSedge':'tuft'].push([(x-center.x)*4+ox,(y-center.y)*4+oz,height]);
       }
