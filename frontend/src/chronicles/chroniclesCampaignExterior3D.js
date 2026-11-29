@@ -1929,6 +1929,13 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
           style, stone, timber, plaque, coarsePointer,
           closedApproach: style === 'settlement' && !settlement,
         });
+        // Keep the logical interaction root on the walkable threshold,
+        // but move its visible gateway to the outer edge of that cell.
+        // Sealed city approaches already apply this offset internally.
+        if (!(style === 'settlement' && !settlement)
+          && chroniclesTownWallPassage(entry, grid)) {
+          for (const child of root.children) child.position.z -= CELL / 2;
+        }
       }
     } else if ((!village || !String(entry.visualType || '').startsWith('building-'))
       && !(scenePlan.mapId === 'swordhaven-first-book' && entry.id === 'sealed-order')) {
