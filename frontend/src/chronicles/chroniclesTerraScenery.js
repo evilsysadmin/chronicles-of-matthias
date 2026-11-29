@@ -1814,7 +1814,7 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
     bannerGatewayStandard: () => [chroniclesBannerGatewayStandardGeometry({ coarsePointer }),
       lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide, roughness: 0.93 })],
     bannerWatchtower: () => [chroniclesBannerWatchtowerGeometry(),
-      roundedRock(0xc4b9a3, { vertexColors: true, flatShading: true })],
+      lit(0xffffff, { map: texture('bannerlimestone'), vertexColors: true, flatShading: true })],
     coastalArch: () => [chroniclesHollinArchGeometry({ coarsePointer }),
       roundedRock(0xa69b88, { vertexColors: true, flatShading: true })],
     boulder: () => [brezalBackdrop
