@@ -14,6 +14,28 @@ describe('Banner Road distant Swordhaven skyline', () => {
     const g = skyline.geometry, pos = g.getAttribute('position');
     expect(g.index.count / 3).toBe(coarsePointer ? 232 : 280);
     expect(g.getAttribute('uv').count).toBe(pos.count);
+    // The first 24 vertices are the curtain-wall box. Its masonry must
+    // repeat in world units rather than stretch once across an 18.4m face.
+    const uv = g.getAttribute('uv'), normals = g.getAttribute('normal');
+    for (let i = 0; i < 24; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      if (Math.abs(normals.getY(i)) > 0.5) {
+        expect(uv.getX(i)).toBeCloseTo(x / 4, 6);
+        expect(uv.getY(i)).toBeCloseTo(-z / 4, 6);
+      } else {
+        expect(uv.getX(i)).toBeCloseTo(
+          (Math.abs(normals.getX(i)) > 0.5 ? z : x) / 4, 6);
+        expect(uv.getY(i)).toBeCloseTo(y / 4, 6);
+      }
+    }
+    expect(Math.max(...uv.array)).toBeGreaterThan(2);
+    expect([...uv.array]).toEqual([...copy.geometry.getAttribute('uv').array]);
+    // Merlons also share the absolute vertical phase of the curtain wall.
+    for (let i = 24; i < 48; i++) {
+      if (Math.abs(normals.getY(i)) < 0.5) {
+        expect(uv.getY(i)).toBeCloseTo(pos.getY(i) / 4, 6);
+      }
+    }
     expect(g.getAttribute('color').count).toBe(pos.count);
     expect([...pos.array]).toEqual([...copy.geometry.getAttribute('position').array]);
     expect([...g.getAttribute('normal').array].every(Number.isFinite)).toBe(true);
