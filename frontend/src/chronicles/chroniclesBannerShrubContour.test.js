@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { chroniclesBannerShrubContour, chroniclesLayeredShrubGeometry,
+  chroniclesOrganicCanopyGeometry } from './chroniclesTerraScenery.js';
+
+describe('Banner Road scalloped shrub silhouettes', () => {
+  it('preserves the grounded skirt and makes only bounded inward recesses', () => {
+    let low = 1, high = 0;
+    for (let x = -1.2; x <= 1.2; x += 0.1) {
+      for (let z = -1.2; z <= 1.2; z += 0.1) {
+        expect(chroniclesBannerShrubContour(x, -0.5, z)).toEqual([x, -0.5, z]);
+        const [px, py, pz] = chroniclesBannerShrubContour(x, 0.14, z);
+        expect(py).toBe(0.14);
+        const radius = Math.hypot(x, z);
+        if (radius < 0.01) continue;
+        const ratio = Math.hypot(px, pz) / radius;
+        expect(ratio).toBeGreaterThanOrEqual(0.81 - 1e-8);
+        expect(ratio).toBeLessThanOrEqual(1 + 1e-8);
+        low = Math.min(low, ratio);
+        high = Math.max(high, ratio);
+      }
+    }
+    expect(high - low).toBeGreaterThan(0.16);
+  });
+
+  it.each([true, false])('reuses the exact original shrub topology and soil contact (coarse=%s)', coarsePointer => {
+    const shrub = chroniclesLayeredShrubGeometry({ coarsePointer, woodland: true });
+    const repeat = chroniclesLayeredShrubGeometry({ coarsePointer, woodland: true });
+    const generic = chroniclesLayeredShrubGeometry({ coarsePointer });
+    const source = chroniclesOrganicCanopyGeometry({ coarsePointer, shrub: true });
+    const lobes = [
+      [[0.04, -0.24, -0.02], [0.83, 0.49, 0.72]],
+      [[-0.46, -0.31, 0.16], [0.58, 0.43, 0.56]],
+      ...(!coarsePointer ? [[[0.41, -0.29, -0.28], [0.57, 0.41, 0.54]]] : []),
+    ];
+    const p = shrub.getAttribute('position'), uv = shrub.getAttribute('uv');
+    const count = source.getAttribute('position').count;
+    expect(p.count).toBe(count * lobes.length);
+    expect(p.count / 3).toBe(coarsePointer ? 40 : 240);
+    expect(p.array).toEqual(repeat.getAttribute('position').array);
+    expect(p.count).toBe(generic.getAttribute('position').count);
+    expect(shrub.getAttribute('color')).toBeUndefined();
+    let changed = 0, grounded = 0;
+    lobes.forEach(([offset, scale], lobe) => {
+      const piece = source.clone().scale(...scale).translate(...offset);
+      const original = piece.getAttribute('position');
+      for (let j = 0; j < count; j++) {
+        const i = lobe * count + j;
+        const x = original.getX(j), y = original.getY(j), z = original.getZ(j);
+        const [px, py, pz] = chroniclesBannerShrubContour(x, y, z);
+        expect(p.getX(i)).toBeCloseTo(px, 6);
+        expect(p.getY(i)).toBe(py);
+        expect(p.getZ(i)).toBeCloseTo(pz, 6);
+        expect(uv.getX(i)).toBe(piece.getAttribute('uv').getX(j));
+        expect(uv.getY(i)).toBe(piece.getAttribute('uv').getY(j));
+        if (Math.hypot(px - x, pz - z) > 0.01) changed++;
+        if (y <= -0.46) {
+          expect(p.getX(i)).toBe(x);
+          expect(p.getZ(i)).toBe(z);
+          grounded++;
+        }
+      }
+      piece.dispose();
+    });
+    expect(changed).toBeGreaterThan(8);
+    expect(grounded).toBeGreaterThan(0);
+    [source, shrub, repeat, generic].forEach(g => g.dispose());
+  });
+});
