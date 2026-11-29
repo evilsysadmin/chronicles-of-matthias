@@ -191,6 +191,14 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
   return geometry;
 }
 
+// Long, continuous dry/fresh patches instead of independently chosen
+// per-tile tints. Sample the actual shoulder position so both sides of
+// the crossing and neighboring tiles share a coherent verge habitat.
+export function chroniclesBannerVergeHabitat(x, z) {
+  return 0.5 + 0.29 * Math.sin(x * 0.105 + z * 0.12)
+    + 0.16 * Math.cos(x * 0.18 - z * 0.075 + 1.2);
+}
+
 /**
  * One InstancedMesh for every genuine outer road edge, never along a seam
  * between two paving cells or outside the authored map. Decor is visual only:
@@ -226,8 +234,9 @@ export function createBannerRoadShoulders({
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
-  const tints = ['#ffffff', '#e7e8d7', '#dbe3d0', '#eee4d0']
-    .map(hex => new THREE.Color(hex));
+  const freshTint = new THREE.Color('#dce9d3');
+  const dryTint = new THREE.Color('#f3e5cb');
+  const tint = new THREE.Color();
   edges.forEach(({ x, y, dx, dy, yaw }, i) => {
     // Straight road instances are 2.64m across and 4m long. Side
     // shoulders start 2cm outside the narrow edge, but terminal shoulders
@@ -247,7 +256,9 @@ export function createBannerRoadShoulders({
       0.80 + hash(x + dx, y + dy, 623) * 0.34);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
-    mesh.setColorAt(i, tints[Math.floor(hash(x, y, 627 + (dx + 2) * 5 + dy) * tints.length)]);
+    tint.copy(freshTint).lerp(dryTint,
+      chroniclesBannerVergeHabitat(dummy.position.x, dummy.position.z));
+    mesh.setColorAt(i, tint);
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;

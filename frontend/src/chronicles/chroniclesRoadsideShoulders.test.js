@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chroniclesMapById } from './chroniclesMapCatalog.js';
 import { buildChroniclesCampaignExterior } from './chroniclesCampaignExterior3D.js';
 import {
-  chroniclesRoadsideShoulderGeometry, createBannerRoadShoulders,
+  chroniclesRoadsideShoulderGeometry, createBannerRoadShoulders, chroniclesBannerVergeHabitat,
 } from './chroniclesRoadsideShoulders.js';
 
 const map = chroniclesMapById('banner-road-first-book');
@@ -17,6 +17,40 @@ const exposed = roadCells.flatMap(({ x, y }) =>
       ? [{ x, y, dx, dy }] : []));
 
 describe('Banner Road organic grass/earth shoulders', () => {
+  it('uses continuous dry/fresh habitat rather than random tile pigments at both LODs', () => {
+    const habitat = chroniclesBannerVergeHabitat;
+    let min = 1, max = 0;
+    for (let x = -40; x <= 40; x += 2) {
+      for (let z = -28; z <= 28; z += 2) {
+        const value = habitat(x, z);
+        expect(value).toBeGreaterThanOrEqual(0.05 - 1e-9);
+        expect(value).toBeLessThanOrEqual(0.95 + 1e-9);
+        expect(Math.abs(value - habitat(x + 4, z))).toBeLessThan(0.24);
+        expect(Math.abs(value - habitat(x, z + 4))).toBeLessThan(0.19);
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+      }
+    }
+    expect(max - min).toBeGreaterThan(0.7);
+    const args = { grid: map.grid, roadCells, center };
+    const desktop = createBannerRoadShoulders(args);
+    const mobile = createBannerRoadShoulders({ ...args, coarsePointer: true });
+    expect([...desktop.instanceColor.array]).toEqual([...mobile.instanceColor.array]);
+    const matrix = new THREE.Matrix4(), actual = new THREE.Color();
+    const fresh = new THREE.Color('#dce9d3'), dry = new THREE.Color('#f3e5cb');
+    const hexes = new Set();
+    for (let i = 0; i < desktop.count; i++) {
+      desktop.getMatrixAt(i, matrix);
+      desktop.getColorAt(i, actual);
+      const expected = fresh.clone().lerp(dry, habitat(matrix.elements[12], matrix.elements[14]));
+      expect(actual.r).toBeCloseTo(expected.r, 6);
+      expect(actual.g).toBeCloseTo(expected.g, 6);
+      expect(actual.b).toBeCloseTo(expected.b, 6);
+      hexes.add(actual.getHex());
+    }
+    expect(hexes.size).toBeGreaterThan(8);
+  });
+
   it('dresses only outer paved edges and never creates a wall or collider', () => {
     const args = { grid: map.grid, roadCells, center };
     const full = createBannerRoadShoulders(args);
