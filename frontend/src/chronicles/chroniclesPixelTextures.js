@@ -412,10 +412,10 @@ export function chroniclesPixelTexture(kind) {
         rgb = ramp[0];
       } else if (typeof value === 'object') {
         rgb = hex(value.color);
-      } else if (kind === 'bannertrack' || kind === 'bannerlimestone' || kind === 'woodlandbark') {
-        // Preserve the pixel-sized bark texture and its directional ridges,
-        // but interpolate the weathered plate pigments instead of stamping
-        // a regular Bayer checkerboard over the trunk.
+      } else if (kind === 'bannertrack' || kind === 'bannerlimestone'
+          || kind === 'woodlandbark' || kind === 'woodlandleaves') {
+        // Continuous pigments keep the existing pixel-sized organic detail
+        // without stamping a regular Bayer checkerboard over the surface.
         const level = Math.max(0, Math.min(ramp.length - 1, value * (ramp.length - 1)));
         const lower = Math.floor(level);
         const upper = Math.min(ramp.length - 1, lower + 1);
