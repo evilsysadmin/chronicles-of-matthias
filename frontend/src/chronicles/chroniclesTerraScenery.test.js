@@ -591,23 +591,38 @@ describe('Terra scenery', () => {
         const col = new THREE.Color(hex);
         return col.r * 0.2126 + col.g * 0.7152 + col.b * 0.0722;
       };
+      const genericRamp = [0x1f3a19, 0x2f5223, 0x416b2d, 0x58843a, 0x75a04a];
       const used = new Set();
+      let currentLight = 0, formerLight = 0, ditheredLight = 0, genericLight = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const hex = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
-        const rank = currentRamp.indexOf(hex);
+        const baselineHex = (before[i] << 16) | (before[i + 1] << 8) | before[i + 2];
+        const rank = genericRamp.indexOf(baselineHex);
         expect(rank).toBeGreaterThanOrEqual(0);
-        used.add(rank);
-        const gain = linearLuminance(hex) / linearLuminance(formerRamp[rank]);
-        expect(gain).toBeGreaterThan(1.10);
-        expect(gain).toBeLessThan(1.65);
-      }
-      expect(used.size).toBeGreaterThan(2);
-      for (let i = 0; i < pixels.length; i += 4) {
+        used.add(hex);
+        currentLight += linearLuminance(hex);
+        formerLight += linearLuminance(formerRamp[rank]);
+        ditheredLight += linearLuminance(currentRamp[rank]);
+        genericLight += linearLuminance(baselineHex);
+        // Preserve the same palette envelope; interpolated green may be a
+        // few levels below a generic texel at a former quantization step.
+        expect(pixels[i]).toBeGreaterThanOrEqual(0x40);
+        expect(pixels[i]).toBeLessThanOrEqual(0x98);
+        expect(pixels[i + 1]).toBeGreaterThanOrEqual(0x5b);
+        expect(pixels[i + 1]).toBeLessThanOrEqual(0xac);
+        expect(pixels[i + 2]).toBeGreaterThanOrEqual(0x32);
+        expect(pixels[i + 2]).toBeLessThanOrEqual(0x72);
         expect(pixels[i]).toBeGreaterThan(before[i]);
-        expect(pixels[i + 1]).toBeGreaterThan(before[i + 1]);
+        expect(pixels[i + 1]).toBeGreaterThanOrEqual(before[i + 1] - 5);
         expect(pixels[i + 2]).toBeGreaterThan(before[i + 2]);
         expect(pixels[i + 3]).toBe(255);
       }
+      expect(used.size).toBeGreaterThan(40);
+      expect(currentLight / formerLight).toBeGreaterThan(1.10);
+      expect(currentLight / formerLight).toBeLessThan(1.65);
+      expect(currentLight / ditheredLight).toBeGreaterThan(0.97);
+      expect(currentLight / ditheredLight).toBeLessThan(1.03);
+      expect(currentLight).toBeGreaterThan(genericLight);
     }
   });
 
