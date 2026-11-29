@@ -1338,11 +1338,28 @@ export function chroniclesFallenWoodGeometry({ coarsePointer = false, fungi = fa
       const radius = (end ? 0.16 : 0.20) * (0.94 + (i % 3) * 0.035);
       return [x, 0.205 + Math.cos(a) * radius, Math.sin(a) * radius];
     }));
+  // Bake contact shading into the existing Banner Road bark vertices.
+  // Identical points receive identical pigments across the diagonal and
+  // neighboring facets; exposed ends and the fungi retain their colors.
+  const barkTint = (point, index) => {
+    const exposure = THREE.MathUtils.smoothstep(point[1], 0.025, 0.34);
+    const pigment = bark[index % bark.length].clone()
+      .lerp(bark[(index + 1) % bark.length], 0.35);
+    return pigment.multiplyScalar(0.60 + 0.40 * exposure);
+  };
   for (let i = 0; i < sides; i += 1) {
     const next = (i + 1) % sides;
-    triangle(rings[0][i], rings[1][i], rings[0][next], bark[i % bark.length]);
-    triangle(rings[0][next], rings[1][i], rings[1][next],
-      bark[(i + 1) % bark.length]);
+    if (fungi) {
+      const a = rings[0][i], b = rings[1][i], c = rings[0][next], d = rings[1][next];
+      const ca = barkTint(a, i), cb = barkTint(b, i);
+      const cc = barkTint(c, next), cd = barkTint(d, next);
+      triangle(a, b, c, ca, cb, cc);
+      triangle(c, b, d, cc, cb, cd);
+    } else {
+      triangle(rings[0][i], rings[1][i], rings[0][next], bark[i % bark.length]);
+      triangle(rings[0][next], rings[1][i], rings[1][next],
+        bark[(i + 1) % bark.length]);
+    }
     // A darker weathered heart and lighter sapwood at the rim, with
     // irregular radial grain. Shared rim vertices retain consistent tint.
     triangle([-0.67, 0.205, 0], rings[0][next], rings[0][i],
