@@ -3169,6 +3169,15 @@ const SET_PIECES = {
   },
 };
 
+// Coherent leaf-litter patches retain the existing shade/clearing palette
+// distinction, but nearby roots share a dominant pigment. A small seeded
+// residual prevents neighboring details from becoming identical.
+export function chroniclesBannerLitterPigment(x, y, seed) {
+  const habitat = 0.5 + 0.32 * Math.sin(x * 0.38 + y * 0.27)
+    + 0.18 * Math.cos(y * 0.42 - x * 0.19);
+  return 0.80 * habitat + 0.20 * THREE.MathUtils.clamp(seed, 0, 1);
+}
+
 /**
  * @param {object} plan  { grid, center, biome, scenery, coarsePointer }
  * @returns {THREE.Group} the dressing, or an empty group for unknown biomes
@@ -3520,12 +3529,11 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
       mesh.instanceColor.needsUpdate = true;
     }
     if (denseMeadow && part === 'woodlandFloor') {
-      // The same leaf-litter/fernlet batch now distinguishes sunlit forest
-      // margins from shaded interior roots by reading the authored grid.
-      // No extra mesh, texture, light, instance or world-transform work.
-      const shade = ['#b4c6aa', '#a9b79b', '#bebc9e', '#a7b9a2']
+      // Preserve the shade/clearing distinction, with pigments ordered
+      // from subdued to bright for coherent patches across adjacent roots.
+      const shade = ['#a9b79b', '#a7b9a2', '#bebc9e', '#b4c6aa']
         .map(hex => new THREE.Color(hex));
-      const clearing = ['#e2d9b9', '#cdd6b0', '#d7c6a0', '#e0dec3']
+      const clearing = ['#d7c6a0', '#cdd6b0', '#e2d9b9', '#e0dec3']
         .map(hex => new THREE.Color(hex));
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
@@ -3535,8 +3543,10 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
           .some(([dx, dy]) => grid[y + dy]?.[x + dx] === '.');
         const palette = touchesClearing ? clearing : shade;
         const seed = noise(Math.round(e[12] * 7), Math.round(e[14] * 7), 541);
+        const pigment = chroniclesBannerLitterPigment(
+          e[12] / CELL + center.x, e[14] / CELL + center.y, seed);
         mesh.setColorAt(index, palette[Math.min(palette.length - 1,
-          Math.floor(seed * palette.length))]);
+          Math.floor(pigment * palette.length))]);
       });
       mesh.instanceColor.needsUpdate = true;
     }
