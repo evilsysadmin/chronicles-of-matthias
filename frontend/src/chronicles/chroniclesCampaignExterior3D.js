@@ -1917,7 +1917,12 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
         }
         root.userData.chroniclesExitGatewayStyle = 'settlement';
       } else {
-        if (entry.position.x <= 1 || entry.position.x >= width - 2) root.rotation.y = Math.PI / 2;
+        // Local -Z points outward, just as it does for carved town gates.
+        // Reuse the actual perimeter wall rather than treating east/west
+        // alike or leaving a south-facing entrance pointing north.
+        const boundary = chroniclesTownWallPassage(entry, grid);
+        if (boundary) root.rotation.y = boundary.yaw;
+        else if (entry.position.x <= 1 || entry.position.x >= width - 2) root.rotation.y = Math.PI / 2;
         const style = chroniclesExteriorExitKind(
           exitDefinitions.get(entry.id), lookupDestinationMap, {
             regionKind: scenePlan.regionKind,
