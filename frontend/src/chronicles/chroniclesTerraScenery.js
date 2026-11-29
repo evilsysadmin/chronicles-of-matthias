@@ -3552,15 +3552,23 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
       mesh.instanceColor.needsUpdate = true;
     }
     if (denseMeadow && part === 'microrelief') {
-      // Weathered stone, leaf litter and roots vary subtly per cell, while
-      // retaining the same instanced mesh and transparent-free material.
+      // Keep seeded mineral and bark variation, but share the meadow's
+      // dry/fresh habitat so nearby roots and stones belong to the soil.
       const shades = ['#f3f2e7', '#e1e3d3', '#f0e8d6', '#dadfcd']
         .map(hex => new THREE.Color(hex));
+      const tint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const seed = noise(Math.round(e[12] * 7), Math.round(e[14] * 7), 581);
-        mesh.setColorAt(index, shades[Math.min(shades.length - 1,
-          Math.floor(seed * shades.length))]);
+        const base = shades[Math.min(shades.length - 1, Math.floor(seed * shades.length))];
+        tint.copy(base);
+        if (meadowHabitat) {
+          const { dry, fresh } = meadowHabitat(e[12] / CELL + center.x, e[14] / CELL + center.y);
+          tint.r *= 1 - 0.10 * fresh;
+          tint.g *= 1 - 0.05 * dry - 0.025 * fresh;
+          tint.b *= 1 - 0.15 * dry;
+        }
+        mesh.setColorAt(index, tint);
       });
       mesh.instanceColor.needsUpdate = true;
     }
