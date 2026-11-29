@@ -31,7 +31,10 @@ export function createBannerEarthBanks({ grid, center, terrain, coarsePointer = 
         // Bury the rim by 2cm to join the existing flat surface without
         // a coplanar overlap. Ground pigmentation is strongest near roots.
         positions.push(x, surface - 0.02 + rise, z);
-        const shade = 0.19 + 0.08 * smooth(rise, 0, 0.6);
+        // Fade to the terrain's neutral tint at the buried perimeter.
+        // Darken the lower root slope, then recover light towards the crest.
+        const shade = 0.24 * smooth(rise, 0.02, 0.24)
+          * (1 - 0.62 * smooth(rise, 0.24, 0.70));
         colors.push(1 - shade, 1 - shade * 0.8, 1 - shade * 0.65);
         uv.push(x / width + 0.5, 0.5 - z / depth);
         if (i < nx && j < nz) {

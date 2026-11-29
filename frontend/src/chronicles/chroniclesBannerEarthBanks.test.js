@@ -22,6 +22,10 @@ describe('Banner Road blocked woodland earth banks', () => {
     expect(geometry.index.count / 3).toBe(coarsePointer ? 120 : 300);
     const pos = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
     const normals = geometry.getAttribute('normal');
+    const colors = geometry.getAttribute('color');
+    const surface = terrain.position.y + terrain.geometry.parameters.height / 2;
+    let rim = 0, lowerSlope = 0, crest = 0;
+    const slopeColors = [], crestColors = [];
     expect(geometry.boundingBox.max.y).toBeGreaterThan(0.45);
     expect(geometry.boundingBox.max.y).toBeLessThan(0.91);
     for (let i = 0; i < pos.count; i++) {
@@ -32,7 +36,29 @@ describe('Banner Road blocked woodland earth banks', () => {
       expect(uv.getX(i)).toBeCloseTo(x / terrain.geometry.parameters.width + 0.5, 6);
       expect(uv.getY(i)).toBeCloseTo(0.5 - z / terrain.geometry.parameters.depth, 6);
       expect(normals.getY(i)).toBeGreaterThan(0);
+      const rise = pos.getY(i) - surface + 0.02;
+      const r = colors.getX(i), g = colors.getY(i), b = colors.getZ(i);
+      expect(r).toBeGreaterThanOrEqual(0.76 - 1e-6);
+      expect(b).toBeLessThanOrEqual(1);
+      expect(g).toBeGreaterThanOrEqual(r - 1e-6);
+      expect(b).toBeGreaterThanOrEqual(g - 1e-6);
+      if (rise < 0.020001) {
+        expect(r).toBeCloseTo(1, 6);
+        rim++;
+      }
+      if (rise >= 0.20 && rise <= 0.32) {
+        lowerSlope++;
+        slopeColors.push(r);
+      }
+      if (rise >= 0.48) {
+        crest++;
+        crestColors.push(r);
+      }
     }
+    expect(rim).toBeGreaterThan(0);
+    expect(lowerSlope).toBeGreaterThan(0);
+    expect(crest).toBeGreaterThan(0);
+    expect(Math.min(...crestColors)).toBeGreaterThan(Math.max(...slopeColors));
     scene.updateMatrixWorld(true);
     const ray = new THREE.Raycaster(new THREE.Vector3(0, 4, -12), new THREE.Vector3(0, -1, 0));
     expect(ray.intersectObject(banks, false)).toHaveLength(0);
