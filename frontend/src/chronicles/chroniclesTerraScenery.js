@@ -1985,6 +1985,17 @@ export function chroniclesBannerShrubProfile(x, y, eligible = true) {
   return [0.72 + 0.28 * wave, 1 - 0.26 * wave];
 }
 
+// Carry the crown's broad grove pigment field down into the distant
+// shrub layer, then soften that tint towards the outer scenery rings.
+export function chroniclesBannerBackdropShrubPigment(x, y, width, height) {
+  const ring = Math.max(0, -x, x - width + 1, -y, y - height + 1);
+  const grove = 0.5 + 0.5 * Math.sin(x * 0.36 + y * 0.23)
+    * Math.cos(y * 0.31 - x * 0.17);
+  const depth = Math.min(3, ring);
+  return { grove, strength: ring === 0 ? 0 : 0.20 + 0.15 * depth,
+    haze: 0.12 * depth };
+}
+
 function broadleaf(p, wx, wz, x, y, k, scale = 1, bannerRoad = false, woodlandGateway = false, backdrop = false) {
   const s = scale * (0.79 + noise(x, y, k + 21) * 0.65);
   const baseX = (noise(x, y, k + 23) - 0.5) * 2;
@@ -3395,6 +3406,11 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
         ? ['#f3f4e8', '#e4eddc', '#ffffff', '#e8e9d2', '#dce9d9']
         : ['#f1f0df', '#dce8d4', '#ffffff', '#e8e9d9'])
         .map(hex => new THREE.Color(hex));
+      const shrubFresh = new THREE.Color('#d8e5d9');
+      const shrubDry = new THREE.Color('#efe4c7');
+      const shrubHaze = new THREE.Color('#d8e1e0');
+      const shrubTarget = new THREE.Color();
+      const shrubTint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const seed = noise(Math.round(e[12] * 8), Math.round(e[14] * 8),
@@ -3415,6 +3431,11 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
             * Math.cos(gridY * 0.31 - gridX * 0.17);
           const target = new THREE.Color('#d3e2db').lerp(new THREE.Color('#f4e6c6'), grove);
           mesh.setColorAt(index, tint.clone().lerp(target, 0.48));
+        } else if (denseMeadow && part === 'bush' && outside) {
+          const { grove, strength, haze } = chroniclesBannerBackdropShrubPigment(
+            gridX, gridY, width, grid.length);
+          shrubTarget.copy(shrubFresh).lerp(shrubDry, grove).lerp(shrubHaze, haze);
+          mesh.setColorAt(index, shrubTint.copy(tint).lerp(shrubTarget, strength));
         } else {
           mesh.setColorAt(index, tint);
         }
