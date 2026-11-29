@@ -41,7 +41,7 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    color: 0xffffff, vertexColors: true, map: chroniclesPixelTexture('rock'),
+    color: 0xffffff, vertexColors: true, map: chroniclesPixelTexture('bannerlimestone'),
     roughness: 0.96, flatShading: true,
   }));
   mesh.name = 'chronicles-banner-swordhaven-skyline';
