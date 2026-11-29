@@ -111,8 +111,11 @@ describe('Chronicles first book · Swordhaven / Banner Road', () => {
     expect(state.inventory['knight-banner'].quantity).toBe(1);
 
     state = chroniclesReduce({ ...state, x: 10, y: 2, direction: 0 }, 'forward');
-    expect(state.mapId).toBe('swordhaven-first-book');
-    state = walkTo(state, 11, 9);
+    expect(state).toMatchObject({ mapId: 'swordhaven-first-book', direction: 2 });
+    // The test teleports to the counter instead of walking/turning there.
+    // Explicitly face north to address the contract clerk, not the mayor
+    // one tile south. Arrival itself must remain facing into the town.
+    state = { ...walkTo(state, 11, 9), direction: 0 };
     expect(chroniclesContextualContentAction(state)?.id).toBe('first-book-banner-turn-in');
     state = chroniclesReduce(state, 'interact');
     expect(chroniclesGoldBalance(state)).toBe(18);
