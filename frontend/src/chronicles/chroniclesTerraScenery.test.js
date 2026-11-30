@@ -554,8 +554,9 @@ describe('Terra scenery', () => {
     expect(cheap.count).toBeGreaterThan(0);
     expect(cheap.count).toBeLessThanOrEqual(crowns.count);
     expect(scene.children.filter(child => child.name === crowns.name)).toHaveLength(1);
-    expect(shrubs.material.vertexColors).toBe(false);
-    expect(shrubs.geometry.getAttribute('color')).toBeUndefined();
+    expect(shrubs.material.vertexColors).toBe(true);
+    expect(shrubs.geometry.getAttribute('color').count)
+      .toBe(shrubs.geometry.getAttribute('position').count);
     [desktop, touch, again].forEach(geo => geo.dispose());
   });
 
@@ -1759,7 +1760,8 @@ describe('Terra scenery', () => {
     expect(shrubs.count).toBeGreaterThan(old.count + 70);
     expect(touch.count).toBeLessThan(shrubs.count);
     expect(shrubs.material.transparent).toBe(false);
-    expect(shrubs.geometry.getAttribute('color')).toBeUndefined();
+    expect(shrubs.geometry.getAttribute('color').count)
+      .toBe(shrubs.geometry.getAttribute('position').count);
     expect(full.children.every(child => child.isInstancedMesh)).toBe(true);
     const excluded = new Set(keepClear.map(({ x, y }) => x + ',' + y));
     const addedCells = new Set(), kinds = new Set(), shades = new Set();
