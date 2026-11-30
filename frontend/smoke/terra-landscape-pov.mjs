@@ -247,15 +247,17 @@ try {
           assert.ok(changedFraction(facings[0], restoredNorth.samples) < 0.01,
             'Cardinal audit must restore the north framebuffer');
           assert.deepEqual(restoredNorth.shaderErrors, []);
-          if (!coarse) {
-            // #1705 desktop baseline: east [0.192, 0.723],
-            // west [0.536, 0.496], south [0, 0].
-            // Fail the candidate if either lateral foreground still
-            // contains extensive flat/striped rows. Capture artifacts first.
-            for (const direction of [1, 3]) {
-              assert.ok(cardinalStreaks[direction].every(value => value < 0.35),
-                'Lateral terrain streak regression: ' + JSON.stringify(cardinalStreaks[direction]));
-            }
+          // #1707 accepted baseline: mobile <=0.009 in all directions,
+          // desktop east/south/west zero, north left 0.304. Keep a little
+          // headroom for legitimate foreground art without allowing the
+          // original broad horizontal stripes to return on any viewport.
+          for (const [direction, name] of [[0, 'north'], [1, 'east'], [2, 'south'], [3, 'west']]) {
+            const threshold = coarse ? 0.10 : direction === 0 ? 0.35 : 0.15;
+            const strips = cardinalStreaks[direction];
+            assert.equal(strips.length, 2);
+            assert.ok(strips.every(value => Number.isFinite(value) && value >= 0 && value < threshold),
+              'Terrain streak regression width=' + width + ' direction=' + name
+              + ' threshold=' + threshold + ' measured=' + JSON.stringify(strips));
           }
           assert.deepEqual(errors, [], 'No browser errors during solar/cardinal audit');
         } else if (mapId === 'terra-e2') {
