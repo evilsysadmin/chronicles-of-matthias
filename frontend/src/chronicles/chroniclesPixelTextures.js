@@ -413,7 +413,7 @@ export function chroniclesPixelTexture(kind) {
       } else if (typeof value === 'object') {
         rgb = hex(value.color);
       } else if (kind === 'bannertrack' || kind === 'bannerlimestone'
-          || kind === 'woodlandbark' || kind === 'woodlandleaves') {
+          || kind === 'woodlandbark' || kind === 'woodlandleaves' || kind === 'meadow') {
         // Continuous pigments keep the existing pixel-sized organic detail
         // without stamping a regular Bayer checkerboard over the surface.
         const level = Math.max(0, Math.min(ramp.length - 1, value * (ramp.length - 1)));

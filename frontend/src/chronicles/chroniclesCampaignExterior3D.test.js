@@ -938,7 +938,14 @@ describe('Chronicles file-authored exterior renderer', () => {
     ]) {
       expect(colours.has(shade.join(','))).toBe(true);
     }
-    expect(colours.size).toBeGreaterThan(13);
+    // Continuous green pigments replace the six quantized/dithered
+    // grass levels; fixed soil and accent texels above remain intact.
+    expect(colours.size).toBeGreaterThan(70);
+    const greenShades = new Set();
+    for (let i = 0; i < image.length; i += 4) {
+      if (image[i + 1] > image[i]) greenShades.add(image[i + 1]);
+    }
+    expect(greenShades.size).toBeGreaterThan(35);
     // The distinct native Terra ground atlas is still separate and the
     // exact scene topology/collision remains fixed.
     expect(meadowAtlas).not.toBe(chroniclesPixelTexture('terrafield'));
