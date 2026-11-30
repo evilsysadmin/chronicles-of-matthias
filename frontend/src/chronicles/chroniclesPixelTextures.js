@@ -151,12 +151,6 @@ function sample(kind, x, y, size) {
           : loam < -0.29 ? 0x756f57 : 0x807e62;
       return { color: tint };
     }
-    if (sward > 0.11 && moss > -0.04) {
-      return { color: fine > 0.12 ? 0x90a078 : 0x7a9064 };
-    }
-    if (sward < -0.15 && moss > 0.07) {
-      return { color: fine > 0.12 ? 0x516b4b : 0x405b3c };
-    }
     // Fine tufts soften the terrain at eye level while the 3D grass adds
     // actual silhouettes. No shadow, animation or second ground material.
     const blade = hash(Math.floor(x / 5), Math.floor(y / 7), 96);
@@ -164,8 +158,17 @@ function sample(kind, x, y, size) {
       return y % 7 === 0 ? { color: 0x9fa976 } : 0.31 + moss * 0.15;
     }
     if (hash(x, y, 93) > 0.9982) return { color: 0xa9a17a };
-    return 0.51 + sward * 0.34 + clover * 0.22 + moss * 0.15
+    // Blend sward and damp moss into the continuous grass ramp instead
+    // of stamping two hard colour masks. The loam mask above is untouched.
+    const smooth = THREE.MathUtils.smoothstep;
+    const light = smooth(sward, 0.04, 0.25) * smooth(moss, -0.12, 0.08);
+    const dark = (1 - smooth(sward, -0.30, -0.08)) * smooth(moss, -0.01, 0.16);
+    const detail = smooth(fine, -0.04, 0.24);
+    const base = 0.51 + sward * 0.34 + clover * 0.22 + moss * 0.15
       + fine * 0.17 + grain * 0.08;
+    return THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(base, 0.88 + 0.12 * detail, light),
+      0.12 + 0.20 * detail, dark);
   }
   if (kind === 'bannerlimestone') {
     // Staggered pale limestone courses. Subtle mortar, irregular weathering
