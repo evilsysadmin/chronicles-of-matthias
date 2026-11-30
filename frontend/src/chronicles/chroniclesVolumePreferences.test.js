@@ -102,6 +102,26 @@ describe('Chronicles account-scoped audio levels', () => {
       .toEqual({ ...expected, [channel]: 0.25 });
   });
 
+  it('rejects late audio writes after another tab logs out, but allows anonymous preferences', () => {
+    localStorage.setItem(USERNAME, 'alice');
+    bindProfileStorageIdentity('alice');
+    setChroniclesAudioVolume('music', 0.3);
+    setChroniclesAudioVolume('fx', 0.4);
+    const previous = localStorage.getItem(account('alice'));
+    localStorage.removeItem(USERNAME);
+    // Alice's document is still bound to Alice during this race.
+    setChroniclesAudioVolume('fx', 0.9);
+    setChroniclesAudioVolume('music', 0.8);
+    expect(localStorage.getItem('chronicles-fx-volume')).toBe('0.4');
+    expect(localStorage.getItem('chess-study-music-volume')).toBe('0.3');
+    expect(localStorage.getItem(account('alice'))).toBe(previous);
+
+    bindProfileStorageIdentity(null);
+    setChroniclesAudioVolume('fx', 0.2);
+    expect(localStorage.getItem('chronicles-fx-volume')).toBe('0.2');
+    expect(localStorage.getItem(account('alice'))).toBe(previous);
+  });
+
   it('repairs a corrupt account record without throwing and keeps zero volume exact', () => {
     localStorage.setItem(USERNAME, 'alice');
     bindProfileStorageIdentity('alice');
