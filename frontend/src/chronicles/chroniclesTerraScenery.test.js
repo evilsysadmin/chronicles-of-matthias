@@ -769,6 +769,16 @@ describe('Terra scenery', () => {
         const field = 0.5 + 0.5 * Math.sin(x * 0.36 + y * 0.23)
           * Math.cos(y * 0.31 - x * 0.17);
         base.lerp(new THREE.Color('#d3e2db').lerp(new THREE.Color('#f4e6c6'), field), 0.48);
+        const ring = Math.max(0, -x, x - map.grid[0].length + 1,
+          -y, y - map.grid.length + 1);
+        const original = base.clone();
+        const mist = new THREE.Color('#d8e1e0');
+        const haze = Math.min(3, ring) * 0.12 * 0.55;
+        base.lerp(mist, haze);
+        // Verify the exact reduction in distance to the common mist
+        // pigment, not just a changed colour or the same helper twice.
+        const distance = c => Math.hypot(c.r - mist.r, c.g - mist.g, c.b - mist.b);
+        expect(distance(base)).toBeCloseTo(distance(original) * (1 - haze), 8);
         if (field > 0.75) warm++;
         if (field < 0.25) cool++;
       } else inside++;

@@ -3512,10 +3512,13 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
         const outside = gridX < 0 || gridY < 0
           || gridX >= (grid[0]?.length ?? 0) || gridY >= grid.length;
         if (denseMeadow && part === 'crown' && outside) {
-          const grove = 0.5 + 0.5 * Math.sin(gridX * 0.36 + gridY * 0.23)
-            * Math.cos(gridY * 0.31 - gridX * 0.17);
+          // Share the shrub's coherent atmospheric depth field. Preserve
+          // warm/cool grove identity, then mute the contrast progressively
+          // on outer rings; the playable forest never receives this haze.
+          const { grove, haze } = chroniclesBannerBackdropShrubPigment(
+            gridX, gridY, width, grid.length);
           const target = new THREE.Color('#d3e2db').lerp(new THREE.Color('#f4e6c6'), grove);
-          mesh.setColorAt(index, tint.clone().lerp(target, 0.48));
+          mesh.setColorAt(index, tint.clone().lerp(target, 0.48).lerp(shrubHaze, haze * 0.55));
         } else if (denseMeadow && part === 'bush' && outside) {
           const { grove, strength, haze } = chroniclesBannerBackdropShrubPigment(
             gridX, gridY, width, grid.length);
