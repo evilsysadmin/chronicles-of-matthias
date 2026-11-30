@@ -753,15 +753,18 @@ export function chroniclesLayeredCanopyGeometry({ coarsePointer = false, woodlan
  * row of rounded green balloons. The generic meadow shrub stays unchanged
  * and both versions retain the same 40/240-triangle budget.
  */
-// Recess upper foliage in irregular, alternating scallops. Keep the
-// soil-contact skirt and vertical profile unchanged, with no expansion
-// towards the road. Use shared coordinates so the lobes read as one shrub.
+// Recess upper foliage in irregular scallops and lift its crest.
+// Keep the soil-contact skirt and horizontal footprint unchanged;
+// shared coordinates make the lobes read as a single irregular shrub.
 export function chroniclesBannerShrubContour(x, y, z) {
   const shoulder = THREE.MathUtils.smoothstep(y, -0.46, 0.14);
   const field = 0.5 + 0.32 * Math.sin(x * 7.1 + z * 4.6 + y * 3.2)
     + 0.18 * Math.cos(z * 6.7 - x * 3.3);
   const recess = 1 - 0.19 * shoulder * field;
-  return [x * recess, y, z * recess];
+  // A modest asymmetric lift gives the flattened leaf masses more volume
+  // without moving their roots or extending them into the road.
+  const crest = 0.11 * shoulder * (0.55 + 0.45 * field);
+  return [x * recess, y + crest, z * recess];
 }
 
 export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland = false } = {}) {

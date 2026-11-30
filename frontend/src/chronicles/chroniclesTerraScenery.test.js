@@ -1086,7 +1086,9 @@ describe('Terra scenery', () => {
       ordinary.computeBoundingBox();
       windswept.computeBoundingBox();
       const height = geometry => geometry.boundingBox.max.y - geometry.boundingBox.min.y;
-      expect(height(windswept)).toBeLessThan(height(ordinary) * 0.85);
+      // C3 retains a lower hedgerow than generic plains, with the
+      // modest crest lift specifically bounded by the contour test.
+      expect(height(windswept)).toBeLessThan(height(ordinary) * 0.95);
       expect(windswept.boundingBox.min.y).toBeGreaterThan(-0.90);
       for (const v of windswept.getAttribute('position').array)
         expect(Number.isFinite(v)).toBe(true);
