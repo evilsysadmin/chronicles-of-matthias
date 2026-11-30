@@ -472,11 +472,10 @@ try {
         drawCalls: renderer.info.render.calls, palette: palette.size, samples, streaks,
         shaderErrors: [...shaderErrors] };
     };
-    // The west-facing spawn shows large green polygons and horizontal
-    // bands. Isolate real render layers in the existing desktop context
-    // rather than changing production art before identifying the culprit.
+    // On a cardinal streak regression, isolate real render layers from
+    // the failing heading and viewport before changing production art.
     let restoreIsolation = () => {};
-    window.chroniclesSmokeSpawnIsolation = mode => {
+    window.chroniclesSmokeSpawnIsolation = (mode, direction = 3) => {
       restoreIsolation();
       restoreIsolation = () => {};
       const hide = object => {
@@ -512,7 +511,7 @@ try {
           map.needsUpdate = true;
         };
       } else if (mode !== 'baseline') throw new Error('Unknown spawn isolation: ' + mode);
-      return window.chroniclesSmokeSpawnFacing(3);
+      return window.chroniclesSmokeSpawnFacing(direction);
     };
     window.chroniclesSmokeSolarFrame = phase => {
       if (!Object.hasOwn(phases, phase)) throw new Error('Unknown solar audit phase');

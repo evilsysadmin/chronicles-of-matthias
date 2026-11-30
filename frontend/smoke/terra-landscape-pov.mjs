@@ -222,24 +222,36 @@ try {
                 'Distinct cardinal headings must show distinct landscape pixels');
             }
           }
-          if (!coarse) {
-            // Five one-variable diagnostics; mobile keeps its existing
-            // cardinal evidence and no extra browser or map is created.
+          // Keep the existing thresholds and all eight cardinal captures.
+          // Only repeat five isolation renders when a real streak gate fails,
+          // or when explicitly requested for investigation on desktop.
+          const headings = ['north', 'east', 'south', 'west'];
+          const streakThreshold = direction => coarse ? 0.10 : direction === 0 ? 0.35 : 0.15;
+          const validStreaks = (strips, threshold) => Array.isArray(strips) && strips.length === 2
+            && strips.every(value => Number.isFinite(value) && value >= 0 && value < threshold);
+          const failingHeading = cardinalStreaks.findIndex((strips, direction) =>
+            !validStreaks(strips, streakThreshold(direction)));
+          const forced = !coarse && process.env.CHRONICLES_TERRAIN_ISOLATION === '1';
+          if (failingHeading !== -1 || forced) {
+            const direction = failingHeading === -1 ? 3 : failingHeading;
+            const name = headings[direction];
             try {
               for (const mode of ['without-scenery', 'without-shoulders',
                 'without-terrain', 'without-meadow-warp', 'isotropic-meadow']) {
-                const frame = await page.evaluate(m => window.chroniclesSmokeSpawnIsolation(m), mode);
+                const frame = await page.evaluate(({ mode, direction }) =>
+                  window.chroniclesSmokeSpawnIsolation(mode, direction), { mode, direction });
                 assert.deepEqual(frame.shaderErrors, []);
-                const file = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn-west-' + mode + '.png';
+                const file = 'smoke-terra-landscape-' + mapId + '-' + width
+                  + '-spawn-' + name + '-' + mode + '.png';
                 await page.screenshot({ path: file });
                 assert.ok((await stat(file)).size > 20000);
-                console.log('CHRONICLES_C3_ISOLATION mode=' + mode
-                  + ' changed=' + changedFraction(facings[3], frame.samples));
+                console.log('CHRONICLES_C3_ISOLATION width=' + width + ' direction=' + name
+                  + ' mode=' + mode + ' changed=' + changedFraction(facings[direction], frame.samples));
               }
             } finally {
-              const baseline = await page.evaluate(() => window.chroniclesSmokeSpawnIsolation('baseline'));
-              assert.ok(changedFraction(facings[3], baseline.samples) < 0.01,
-                'Isolation diagnostics must restore the west framebuffer');
+              const baseline = await page.evaluate(d => window.chroniclesSmokeSpawnIsolation('baseline', d), direction);
+              assert.ok(changedFraction(facings[direction], baseline.samples) < 0.01,
+                'Isolation diagnostics must restore the original framebuffer');
               assert.deepEqual(baseline.shaderErrors, []);
             }
           }
@@ -248,14 +260,11 @@ try {
             'Cardinal audit must restore the north framebuffer');
           assert.deepEqual(restoredNorth.shaderErrors, []);
           // #1707 accepted baseline: mobile <=0.009 in all directions,
-          // desktop east/south/west zero, north left 0.304. Keep a little
-          // headroom for legitimate foreground art without allowing the
-          // original broad horizontal stripes to return on any viewport.
-          for (const [direction, name] of [[0, 'north'], [1, 'east'], [2, 'south'], [3, 'west']]) {
-            const threshold = coarse ? 0.10 : direction === 0 ? 0.35 : 0.15;
+          // desktop east/south/west zero, north left 0.304.
+          for (const [direction, name] of headings.entries()) {
+            const threshold = streakThreshold(direction);
             const strips = cardinalStreaks[direction];
-            assert.equal(strips.length, 2);
-            assert.ok(strips.every(value => Number.isFinite(value) && value >= 0 && value < threshold),
+            assert.ok(validStreaks(strips, threshold),
               'Terrain streak regression width=' + width + ' direction=' + name
               + ' threshold=' + threshold + ' measured=' + JSON.stringify(strips));
           }
