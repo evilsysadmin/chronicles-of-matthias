@@ -1243,6 +1243,7 @@ describe('Terra scenery', () => {
     const m = new THREE.Matrix4(), same = new THREE.Matrix4();
     const color = new THREE.Color(), identical = new THREE.Color();
     const seen = { forest: 0, fringe: 0, meadow: 0, shade: 0, clearing: 0 };
+    const fernPigments = new Set();
     for (const part of ['forestHerb', 'woodlandFloor']) {
       const mesh = scene.getObjectByName('chronicles-terra-' + part);
       const twin = repeat.getObjectByName(mesh.name);
@@ -1277,21 +1278,30 @@ describe('Terra scenery', () => {
           zone = Math.abs(x - center.x) === 1
             || Math.abs(y - center.y) === 1 ? 'fringe' : 'meadow';
         }
-        if (part === 'woodlandFloor') {
-          // Interpolation stays within the convex RGB envelope of the
-          // authored zone palette; ferns retain their discrete pigments.
-          const palette = [...tones[zone]].map(hex => new THREE.Color('#' + hex));
-          for (const channel of ['r', 'g', 'b']) {
-            const values = palette.map(tint => tint[channel]);
-            expect(color[channel]).toBeGreaterThanOrEqual(Math.min(...values) - 1e-6);
-            expect(color[channel]).toBeLessThanOrEqual(Math.max(...values) + 1e-6);
-          }
-        } else {
-          expect(tones[zone].has(shade)).toBe(true);
+        // Both existing batches now interpolate within their own authored
+        // palettes. Test the actual segment, not just its RGB bounding box.
+        const palette = [...tones[zone]].map(hex => new THREE.Color('#' + hex));
+        const point = new THREE.Vector3(color.r, color.g, color.b);
+        const segmentDistance = (a, b) => {
+          const start = new THREE.Vector3(a.r, a.g, a.b);
+          const delta = new THREE.Vector3(b.r, b.g, b.b).sub(start);
+          const t = THREE.MathUtils.clamp(point.clone().sub(start).dot(delta) / delta.lengthSq(), 0, 1);
+          return point.distanceTo(start.addScaledVector(delta, t));
+        };
+        // Litter's historical test Set order differs from its runtime order.
+        if (part === 'forestHerb') {
+          expect(Math.min(...palette.slice(1).map((b, j) => segmentDistance(palette[j], b)))).toBeLessThan(1e-6);
+          fernPigments.add(shade);
+        }
+        for (const channel of ['r', 'g', 'b']) {
+          const values = palette.map(tint => tint[channel]);
+          expect(color[channel]).toBeGreaterThanOrEqual(Math.min(...values) - 1e-6);
+          expect(color[channel]).toBeLessThanOrEqual(Math.max(...values) + 1e-6);
         }
         seen[zone] += 1;
       }
     }
+    expect(fernPigments.size).toBeGreaterThan(12);
     expect(seen.forest).toBeGreaterThan(0);
     expect(seen.fringe).toBeGreaterThan(0);
     expect(seen.meadow).toBeGreaterThan(0);
