@@ -219,10 +219,10 @@ try {
                 'Distinct cardinal headings must show distinct landscape pixels');
             }
           }
-          const restored = await page.evaluate(() => window.chroniclesSmokeSpawnFacing(0));
-          assert.ok(changedFraction(facings[0], restored.samples) < 0.01,
+          const restoredNorth = await page.evaluate(() => window.chroniclesSmokeSpawnFacing(0));
+          assert.ok(changedFraction(facings[0], restoredNorth.samples) < 0.01,
             'Cardinal audit must restore the north framebuffer');
-          assert.deepEqual(restored.shaderErrors, []);
+          assert.deepEqual(restoredNorth.shaderErrors, []);
           assert.deepEqual(errors, [], 'No browser errors during solar/cardinal audit');
         } else if (mapId === 'terra-e2') {
           assert.ok(Number(state.cragCount) > 0, 'Real blocked ridges must render');
