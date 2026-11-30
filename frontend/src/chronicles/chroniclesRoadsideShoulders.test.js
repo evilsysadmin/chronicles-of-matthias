@@ -278,7 +278,15 @@ describe('Banner Road organic grass/earth shoulders', () => {
       expect(colors.getW(start + 6)).toBeCloseTo(fringe, 6);
       expect(colors.getW(start + 7)).toBeCloseTo(fringe, 6);
       expect(colors.getW(start + 8)).toBe(0);
-      if (i % 2) expect(colors.getW(start + 11)).toBe(1);
+      if (i % 2) {
+        expect(colors.getW(start + 11)).toBe(1);
+      } else {
+        const mossCoverage = 0.72 + 0.28 * cover;
+        expect(colors.getW(start + 9)).toBeCloseTo(0.45 * mossCoverage, 6);
+        expect(colors.getW(start + 10)).toBeCloseTo(0.65 * mossCoverage, 6);
+        expect(colors.getW(start + 11)).toBeCloseTo(0.45 * mossCoverage, 6);
+        expect(colors.getW(start + 10)).toBeLessThanOrEqual(0.65);
+      }
     }
     for (const value of colors.array) {
       expect(Number.isFinite(value)).toBe(true);
