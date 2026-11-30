@@ -21,6 +21,22 @@ describe('Banner Road weathered dry-stone boundary remnants', () => {
     expect([...p.array]).toEqual([...copy.getAttribute('position').array]);
     expect([...geometry.getAttribute('color').array]).toEqual([...copy.getAttribute('color').array]);
     expect([...geometry.getAttribute('normal').array].every(Number.isFinite)).toBe(true);
+    // Measure linear vertex luminance, not RGB hex averages. The existing
+    // mineral texture multiplies these pigments in the actual renderer.
+    const color = geometry.getAttribute('color');
+    const luma = i => 0.2126 * color.getX(i) + 0.7152 * color.getY(i) + 0.0722 * color.getZ(i);
+    for (let i = 0; i < color.count; i++) {
+      expect(luma(i)).toBeGreaterThan(0.38);
+      expect(luma(i)).toBeLessThan(0.70);
+    }
+    // BoxGeometry uses 24 vertices per block; test both mossy lower corners
+    // and the exposed pale top of every stone, independent of LOD.
+    for (let start = 0; start < p.count; start += 24) {
+      const indices = Array.from({ length: 24 }, (_, i) => start + i);
+      const low = indices.reduce((a, b) => p.getY(a) < p.getY(b) ? a : b);
+      const high = indices.reduce((a, b) => p.getY(a) > p.getY(b) ? a : b);
+      expect(luma(high) - luma(low)).toBeGreaterThan(0.015);
+    }
     geometry.dispose();
     copy.dispose();
   });
