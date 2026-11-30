@@ -797,8 +797,27 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
         positions.getX(i), positions.getY(i), positions.getZ(i)));
     }
     positions.needsUpdate = true;
-    // Retain the existing smooth source normals and all UV seams, as
-    // with the original organic canopy deformation.
+    // Analytic smooth ellipsoid normals on the existing lobe vertices.
+    // The source coarse icosahedron has face normals; smoothing those
+    // directly leaves visible seams between triangles and after contour
+    // deformation. Use each lobe's own center and nominal dimensions
+    // instead, keeping the existing position, UV and triangle buffers.
+    const normals = merged.getAttribute('normal');
+    const verticesPerLobe = positions.count / lobes.length;
+    const normal = new THREE.Vector3();
+    lobes.forEach(([offset, scale], lobe) => {
+      const axes = [scale[0], scale[1] * 0.76, scale[2]];
+      for (let j = 0; j < verticesPerLobe; j++) {
+        const i = lobe * verticesPerLobe + j;
+        normal.set(
+          (positions.getX(i) - offset[0]) / (axes[0] ** 2),
+          (positions.getY(i) - offset[1]) / (axes[1] ** 2),
+          (positions.getZ(i) - offset[2]) / (axes[2] ** 2),
+        ).normalize();
+        normals.setXYZ(i, normal.x, normal.y, normal.z);
+      }
+    });
+    normals.needsUpdate = true;
     merged.computeBoundingBox();
   }
   merged.computeBoundingSphere();
@@ -1927,7 +1946,7 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
       : biome === 'plains'
         ? chroniclesLayeredShrubGeometry({ coarsePointer, woodland })
         : chroniclesOrganicCanopyGeometry({ coarsePointer, shrub: true }),
-      lit(woodland ? 0xffffff : 0xcbdcbd, { map: texture(woodland ? 'woodlandleaves' : 'leaves', 2, 2), flatShading: coarsePointer })],
+      lit(woodland ? 0xffffff : 0xcbdcbd, { map: texture(woodland ? 'woodlandleaves' : 'leaves', 2, 2), flatShading: coarsePointer && !woodland })],
     pine: () => [biome === 'snow' ? chroniclesSnowPineGeometry({ coarsePointer }) : new THREE.ConeGeometry(1, 1, coarsePointer ? 8 : 12), lit(0x9cb09c, { map: texture('leaves', 5, 2) })],
     pineSnow: () => [biome === 'snow' ? chroniclesSnowPineGeometry({ coarsePointer }) : new THREE.ConeGeometry(1, 1, coarsePointer ? 8 : 12), lit(0xf4f8fc, { map: texture('snow', 3, 1) })],
     deadTrunk: () => [chroniclesMarshDeadTrunkGeometry(), lit(0xcab8a0, { map: texture('bark', 1, 3), vertexColors: true })],
