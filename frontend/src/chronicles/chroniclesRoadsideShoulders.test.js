@@ -182,6 +182,23 @@ describe('Banner Road organic grass/earth shoulders', () => {
       const base = i * 12 + 9;
       const left = positions.getX(base), right = positions.getX(base + 1);
       widths.push(right - left);
+      expect(right - left).toBeCloseTo(i % 4 === 1 ? 0.136 : 0.050, 6);
+      const colors = geometry.getAttribute('color');
+      const root = new THREE.Color().fromArray(colors.array, base * 4);
+      const rootRight = new THREE.Color().fromArray(colors.array, (base + 1) * 4);
+      const tip = new THREE.Color().fromArray(colors.array, (base + 2) * 4);
+      const leaf = new THREE.Color(['#637e44', '#78884e', '#50693b', '#829461'][(i + 2) % 4]);
+      const loam = new THREE.Color(['#857754', '#706747'][i % 2]);
+      const expectedRoot = leaf.clone().lerp(loam, 0.25).multiplyScalar(0.78);
+      const expectedTip = leaf.clone().lerp(new THREE.Color('#aab982'), 0.22);
+      expect(root.toArray()).toEqual(rootRight.toArray());
+      for (const channel of ['r', 'g', 'b']) {
+        expect(root[channel]).toBeCloseTo(expectedRoot[channel], 6);
+        expect(tip[channel]).toBeCloseTo(expectedTip[channel], 6);
+      }
+      expect(tip.g).toBeGreaterThan(root.g);
+      expect(colors.getW(base)).toBe(1);
+      expect(colors.getW(base + 2)).toBe(1);
       rakes.push(positions.getX(base + 2) - (left + right) / 2);
       expect(positions.getY(base + 2)).toBeGreaterThan(0.15);
       expect(positions.getY(base + 2)).toBeLessThan(0.24);

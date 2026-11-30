@@ -179,11 +179,17 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
       const leaf = palette[(i + 2) % grass.length];
       // Broader leaves and slender grass tips share the same triangle.
       // Alternate their rake so the silhouette is not a row of cloned spikes.
-      const halfWidth = i % 4 === 1 ? 0.088 : 0.041;
+      const halfWidth = i % 4 === 1 ? 0.068 : 0.025;
       const rake = i % 4 === 1 ? -0.058 : 0.072;
+      // Narrower blades and a darker grounded base soften the original
+      // pennant-like triangles. Preserve the solid tips, height, rake
+      // and the exact existing one-triangle budget.
+      const root = leaf.clone().lerp(loam, 0.25).multiplyScalar(0.78);
+      const tip = leaf.clone().lerp(new THREE.Color('#aab982'), 0.22);
       add([x - halfWidth, 0.005, depth * 0.62],
         [x + halfWidth, 0.005, depth * 0.62],
-        [x + lean * 0.5 + rake, 0.16 + hash(i, 19, 607) * 0.075, depth * 0.82], leaf);
+        [x + lean * 0.5 + rake, 0.16 + hash(i, 19, 607) * 0.075, depth * 0.82],
+        root, root, tip);
     }
   }
 
