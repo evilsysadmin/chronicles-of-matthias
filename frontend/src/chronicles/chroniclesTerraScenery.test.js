@@ -1277,7 +1277,18 @@ describe('Terra scenery', () => {
           zone = Math.abs(x - center.x) === 1
             || Math.abs(y - center.y) === 1 ? 'fringe' : 'meadow';
         }
-        expect(tones[zone].has(shade)).toBe(true);
+        if (part === 'woodlandFloor') {
+          // Interpolation stays within the convex RGB envelope of the
+          // authored zone palette; ferns retain their discrete pigments.
+          const palette = [...tones[zone]].map(hex => new THREE.Color('#' + hex));
+          for (const channel of ['r', 'g', 'b']) {
+            const values = palette.map(tint => tint[channel]);
+            expect(color[channel]).toBeGreaterThanOrEqual(Math.min(...values) - 1e-6);
+            expect(color[channel]).toBeLessThanOrEqual(Math.max(...values) + 1e-6);
+          }
+        } else {
+          expect(tones[zone].has(shade)).toBe(true);
+        }
         seen[zone] += 1;
       }
     }
