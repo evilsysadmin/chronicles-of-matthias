@@ -37,6 +37,30 @@ describe('Banner Road distant Swordhaven skyline', () => {
       }
     }
     expect(g.getAttribute('color').count).toBe(pos.count);
+    const colors = g.getAttribute('color');
+    expect(colors.array).toEqual(copy.geometry.getAttribute('color').array);
+    const mist = new THREE.Color('#d8e1e0');
+    // Curtain wall, battlements and the final arrow slit use their own
+    // original pigments. The same absolute-height field crosses all parts.
+    const samples = [[0, 24, '#9c9e94'], [24, 48, '#c2c0b0'],
+      [pos.count - 24, pos.count, '#515b60']];
+    for (const [start, end, hex] of samples) {
+      const original = new THREE.Color(hex);
+      for (let i = start; i < end; i++) {
+        const height = Math.max(0, Math.min(1, pos.getY(i) / 12));
+        const weight = 0.18 - 0.10 * height * height * (3 - 2 * height);
+        const expected = original.clone().lerp(mist, weight);
+        expect(colors.getX(i)).toBeCloseTo(expected.r, 6);
+        expect(colors.getY(i)).toBeCloseTo(expected.g, 6);
+        expect(colors.getZ(i)).toBeCloseTo(expected.b, 6);
+      }
+    }
+    const wall = Array.from({ length: 24 }, (_, i) => i);
+    const base = wall.reduce((a, b) => pos.getY(a) < pos.getY(b) ? a : b);
+    const top = wall.reduce((a, b) => pos.getY(a) > pos.getY(b) ? a : b);
+    expect(colors.getZ(base)).toBeGreaterThan(colors.getZ(top));
+    // Keep dark arrow slits clearly distinct from surrounding masonry.
+    expect(colors.getX(pos.count - 1)).toBeLessThan(colors.getX(top) * 0.60);
     expect([...pos.array]).toEqual([...copy.geometry.getAttribute('position').array]);
     expect([...g.getAttribute('normal').array].every(Number.isFinite)).toBe(true);
     expect(skyline.castShadow).toBe(false);
