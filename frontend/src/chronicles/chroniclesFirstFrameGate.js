@@ -6,6 +6,7 @@ export function createChroniclesFirstFrameGate(onFirstFrame) {
   let notified = false;
   return {
     markStateSynchronized() { synchronized = true; },
+    needsSynchronizedFrame() { return synchronized && !notified; },
     markFrameRendered() {
       if (!synchronized || notified) return false;
       notified = true;
