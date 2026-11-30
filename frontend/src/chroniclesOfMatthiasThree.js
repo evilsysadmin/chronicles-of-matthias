@@ -1094,7 +1094,9 @@ export function createChroniclesOfMatthiasGame(host, {
   function render(settled = false) {
     if (destroyed || !visible) return;
     const time = clock.getElapsedTime();
-    if (settled) {
+    if (settled || firstFrameGate.needsSynchronizedFrame()) {
+      // The first revealed frame must already face the destination interior,
+      // even if multiple states arrived before the RAF and queued animation.
       // Even throttled tabs must finish exactly at the target grid pose.
       camera.position.copy(desiredPosition);
       camera.rotation.y = desiredYaw;
