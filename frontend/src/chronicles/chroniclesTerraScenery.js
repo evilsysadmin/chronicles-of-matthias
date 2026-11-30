@@ -1836,7 +1836,10 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
 // irregular blocks and staggered courses share one low-poly stone batch.
 export function chroniclesBannerOldWallGeometry({ coarsePointer = false } = {}) {
   const pieces = [];
-  const tones = ['#a29b84', '#b4aa92', '#8c8b79', '#aaa08c'].map(hex => new THREE.Color(hex));
+  // The mineral atlas already supplies shadow variation. Avoid multiplying
+  // it by a second dark stone ramp: the actual C3 spawn made the masonry
+  // almost black. Pale weathered fieldstone with subdued lichen instead.
+  const tones = ['#c6c0af', '#d5cbb8', '#bcb8a8', '#cdc3b1'].map(hex => new THREE.Color(hex));
   for (let course = 0; course < 2; course++) {
     const count = (coarsePointer ? 4 : 6) - course;
     const span = course ? 2.93 : 3.42;
@@ -1856,7 +1859,7 @@ export function chroniclesBannerOldWallGeometry({ coarsePointer = false } = {}) 
         pos.setXYZ(v, x + px * skew, (course ? 0.32 : -0.08) + py + h / 2
           + (top ? 0.045 * Math.sin(i * 2.1 + Math.sign(px) * 1.5 + Math.sign(pz)) : 0),
           pz * (top ? 0.87 : 1));
-        const shade = base.clone().lerp(new THREE.Color('#606c4c'), top ? 0.10 : 0.34);
+        const shade = base.clone().lerp(new THREE.Color('#939b80'), top ? 0.06 : 0.22);
         rgb.push(shade.r, shade.g, shade.b);
       }
       block.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
