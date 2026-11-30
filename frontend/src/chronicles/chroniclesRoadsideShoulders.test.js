@@ -237,6 +237,17 @@ describe('Banner Road organic grass/earth shoulders', () => {
       expect(at(start)).not.toEqual(at(start + 1));
       expect(at(start + 6)).toEqual(at(start + 7));
       expect(at(start + 6)).not.toEqual(at(start + 8));
+      // The new apron retains 60% of its original colour difference from
+      // the tread, measured in linear RGB, rather than painting a hard edge.
+      const aprons = ['#858168', '#7b805c', '#837b5e', '#7c8060'];
+      const original = new THREE.Color(aprons[(i * 5 + 1) % aprons.length]).toArray();
+      const tip = at(start + 8);
+      const distance = (a, b) => Math.hypot(...a.map((v, j) => v - b[j]));
+      expect(distance(at(start + 6), tip) / distance(original, tip)).toBeCloseTo(0.60, 5);
+      if (i % 2 === 0) {
+        const oldMoss = new THREE.Color(aprons[(i + 1) % aprons.length]).toArray();
+        expect(distance(at(start + 9), tip) / distance(oldMoss, tip)).toBeCloseTo(0.65, 5);
+      }
       // Preserve solid contact and fade only the flat polygon edges.
       expect(colors.getW(start)).toBeCloseTo(0.85);
       expect(colors.getW(start + 1)).toBe(0);

@@ -156,7 +156,11 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
     // dirt tread remains clear and polygons/draw calls do not change.
     const intrusion = 0.045 + hash(i, 23, 611) * 0.075;
     const tipX = x + (hash(i, 29, 613) - 0.5) * width * 0.50;
-    const fringe = aprons[(i * 5 + 1) % aprons.length];
+    // The overlaid tongue should read as soil worn into the tread, not
+    // a contrasting painted triangle. Blend its existing apron pigment
+    // toward the same local tread tint used at the transparent tip.
+    const fringe = aprons[(i * 5 + 1) % aprons.length].clone()
+      .lerp(tread[i % tread.length], 0.40);
     add([x - width * 0.64, 0.085, 0.08],
       [x + width * 0.58, 0.085, 0.055],
       [tipX, 0.085, -intrusion], fringe, fringe, tread[i % tread.length],
@@ -164,7 +168,8 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
 
     if (i % 2 === 0) {
       // A second much smaller sliver breaks up each earthy margin.
-      const moss = aprons[(i + 1) % aprons.length];
+      const moss = aprons[(i + 1) % aprons.length].clone()
+        .lerp(tread[i % tread.length], 0.35);
       add([x - width * 0.40, 0.087, -0.038],
         [x + width * 0.26, 0.087, 0.004],
         [x - width * 0.13, 0.087, -0.006], moss, moss, moss, [0.45, 0.65, 0.45]);
