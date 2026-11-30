@@ -77,8 +77,10 @@ export function setChroniclesAudioVolume(channel, value) {
   }
   const level = normalize(value);
   const owner = currentOwner();
-  // Late callbacks from another tab must not write into the new account.
-  if (!owner && getStorageItem(STORAGE_LOCAL, USERNAME_KEY)) return level;
+  // Late callbacks must not write after a cross-tab identity change,
+  // including logout (the shared username is now absent). Truly
+  // anonymous tabs can still use their legacy local preferences.
+  if (!profileStorageIdentityMatchesCurrentUser()) return level;
   if (owner) {
     const previous = getChroniclesAudioVolumes();
     setStorageItem(STORAGE_LOCAL, accountKey(owner),
