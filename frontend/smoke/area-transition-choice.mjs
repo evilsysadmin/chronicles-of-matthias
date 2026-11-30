@@ -86,6 +86,42 @@ try {
         'Navigation/confirmation events must not reach hidden-world keyboard controls');
       assert.deepEqual(errors, []);
       console.log('OK travel arrows/Enter '+width+'px');
+
+      // Reuse this browser/context and the real confirmation component.
+      // Exercise actual game-state movement and reciprocal travel at both LOD
+      // reference widths; no new page, server, screenshot or browser launch.
+      if (width === 390 || width === 1280) {
+        const journey = page.locator('[data-travel-roundtrip]');
+        const forward = journey.locator('[data-roundtrip-forward]');
+        const backward = journey.locator('[data-roundtrip-backward]');
+        const travelDialog = journey.getByRole('dialog');
+        const verify = async (map, cell, direction) => {
+          assert.equal(await journey.getAttribute('data-map'), map);
+          assert.equal(await journey.getAttribute('data-cell'), cell);
+          assert.equal(await journey.getAttribute('data-direction'), String(direction));
+        };
+        await verify('swordhaven-first-book', '9,2', 0);
+        await forward.click();
+        await travelDialog.waitFor({ state: 'visible' });
+        await verify('swordhaven-first-book', '9,1', 0);
+        await travelDialog.locator('[data-area-transition-accept]').click();
+        await travelDialog.waitFor({ state: 'hidden' });
+        await verify('banner-road-first-book', '10,1', 2);
+        await forward.click();
+        await verify('banner-road-first-book', '10,2', 2);
+        // Return without turning: arrival direction depends on the destination
+        // door, not on the source movement or heading.
+        await backward.click();
+        await travelDialog.waitFor({ state: 'visible' });
+        await verify('banner-road-first-book', '10,1', 2);
+        await travelDialog.locator('[data-area-transition-accept]').click();
+        await travelDialog.waitFor({ state: 'hidden' });
+        await verify('swordhaven-first-book', '9,1', 2);
+        await forward.click();
+        await verify('swordhaven-first-book', '9,2', 2);
+        assert.deepEqual(errors, []);
+        console.log('CHRONICLES_AREA_INWARD_ROUNDTRIP_OK width=' + width);
+      }
     } finally {
       await context.close();
     }
