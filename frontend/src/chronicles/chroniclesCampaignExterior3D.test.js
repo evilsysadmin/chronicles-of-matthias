@@ -1066,17 +1066,17 @@ describe('Chronicles file-authored exterior renderer', () => {
   it('gives cart tracks continuous symmetric wear with a clean junction and bounded contrast', () => {
     const wear = chroniclesBannerCartWear;
     expect(wear(0, 0)).toBe(1);
-    const expected = 1 - 0.18 * (0.825 + 0.175 * Math.cos(10 * 0.58));
+    const expected = 1 - 0.26 * (0.825 + 0.175 * Math.cos(10 * 0.58));
     expect(wear(0.66, 10)).toBeCloseTo(expected, 8);
     expect(wear(10, -0.66)).toBeCloseTo(expected, 8);
-    expect(wear(0.66, Math.PI / 0.58)).toBeCloseTo(0.883, 8);
-    expect(wear(0.66, 2 * Math.PI / 0.58)).toBeCloseTo(0.82, 8);
+    expect(wear(0.66, Math.PI / 0.58)).toBeCloseTo(0.831, 8);
+    expect(wear(0.66, 2 * Math.PI / 0.58)).toBeCloseTo(0.74, 8);
     for (let seam = -42; seam <= 42; seam += 4) {
       expect(wear(0.66, seam - 0.00001)).toBeCloseTo(wear(0.66, seam + 0.00001), 4);
     }
     expect(wear(1.32, 10)).toBe(1);
     expect(wear(0, 10)).toBe(1);
-    expect(wear(0.66, 1.4)).toBeGreaterThan(0.82);
+    expect(wear(0.66, 1.4)).toBeGreaterThan(0.74);
     expect(wear(0.66, 1.4)).toBeLessThan(1);
     for (let i = 0; i <= 132; i++) {
       const p = i / 100 - 0.66;
@@ -1085,7 +1085,7 @@ describe('Chronicles file-authored exterior renderer', () => {
       for (let j = 0; j <= 40; j++) {
         const q = j / 10;
         const shade = wear(p, q);
-        expect(shade).toBeGreaterThanOrEqual(0.82 - 1e-10);
+        expect(shade).toBeGreaterThanOrEqual(0.74 - 1e-10);
         expect(shade).toBeLessThanOrEqual(1);
         expect(shade).toBeCloseTo(wear(-p, q), 10);
         expect(shade).toBeCloseTo(wear(q, p), 10);
@@ -1231,7 +1231,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     const road = build(bannerRoadFirstBook), other = build(terraC4);
     expect(road).toBeInstanceOf(THREE.InstancedMesh);
     expect(road.material.map).toBe(chroniclesPixelTexture('bannertrack'));
-    expect(road.material.customProgramCacheKey()).toBe('chronicles-c3-cart-wear-erosion-v129:chronicles-c3-bend-width-v102');
+    expect(road.material.customProgramCacheKey()).toBe('chronicles-c3-cart-wear-erosion-v130:chronicles-c3-bend-width-v102');
     expect(other.material.customProgramCacheKey()).not.toContain('chronicles-c3-bend-width-v102');
     const shader = {
       vertexShader: THREE.ShaderLib.standard.vertexShader,
@@ -1242,7 +1242,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     expect(shader.vertexShader).toContain('instanceMatrix * chroniclesRoadPosition');
     expect(shader.vertexShader).toContain('vChroniclesRoadPosition = chroniclesRoadPosition.xz');
     expect(shader.fragmentShader).toContain('diffuseColor.rgb *= chroniclesCartWear(vChroniclesRoadPosition)');
-    expect(shader.fragmentShader).toContain('max(wear.x, wear.y)');
+    expect(shader.fragmentShader).toContain('1.0 - 0.26 * max(wear.x, wear.y)');
     expect(shader.fragmentShader).toContain('wear *= wearStrength;');
     expect(shader.fragmentShader).toContain('0.175 * cos(a.yx * 0.58)');
     expect(shader.fragmentShader).toContain('diffuseColor.rgb *= chroniclesRoadErosion(vChroniclesRoadPosition)');
