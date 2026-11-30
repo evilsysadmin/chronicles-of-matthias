@@ -3644,6 +3644,7 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
       };
       const shades = Object.fromEntries(Object.entries(palettes)
         .map(([zone, colors]) => [zone, colors.map(hex => new THREE.Color(hex))]));
+      const tint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const x = Math.round(e[12] / CELL) + center.x;
@@ -3654,8 +3655,11 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
             ? 'fringe' : 'meadow';
         const seed = noise(Math.round(e[12] * 9), Math.round(e[14] * 9), 799);
         const palette = shades[zone];
-        mesh.setColorAt(index, palette[Math.min(palette.length - 1,
-          Math.floor(seed * palette.length))]);
+        // Nearby ferns and litter share the same coherent pigment field,
+        // with a small independent seeded residual for natural variation.
+        const pigment = chroniclesBannerLitterPigment(
+          e[12] / CELL + center.x, e[14] / CELL + center.y, seed);
+        mesh.setColorAt(index, chroniclesBannerLitterTint(palette, pigment, tint));
       });
       mesh.instanceColor.needsUpdate = true;
     }
