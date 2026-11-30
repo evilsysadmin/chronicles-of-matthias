@@ -1294,10 +1294,17 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
   // The playable area remains flat. The non-playable scenery ring gains
   // low distant relief on the existing vertices; UVs, atlas, topology,
   // footprint, material count and single draw call remain unchanged.
+  // C3 cardinal screenshots show flat polygons and horizontal sampling
+  // bands in the nearest 8m terrain triangles, even with stock material
+  // and anisotropy disabled. Split at half-cell intervals so triangles
+  // touching the camera plane do not extend into the visible foreground.
+  // Keep the exact same footprint, UV scale, material and draw batch.
+  const denseBannerTerrain = bannerTrail && width === 21 && height === 15;
+  const terrainSegments = cells => denseBannerTerrain ? cells * 2
+    : rookwoodGround ? cells : bannerTrail ? Math.ceil(cells / 2) : 1;
   const terrainGeometry = new THREE.BoxGeometry(
     (width + margin) * CELL, 0.25, (height + margin) * CELL,
-    rookwoodGround ? width + margin : bannerTrail ? Math.ceil((width + margin) / 2) : 1, 1,
-    rookwoodGround ? height + margin : bannerTrail ? Math.ceil((height + margin) / 2) : 1,
+    terrainSegments(width + margin), 1, terrainSegments(height + margin),
   );
   if (bannerTrail) {
     const positions = terrainGeometry.getAttribute('position');

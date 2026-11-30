@@ -449,9 +449,27 @@ try {
           samples.push(rgb);
         }
       }
+      // Measure the exact long horizontal runs visible in the #1705
+      // desktop evidence, excluding the central road. GL rows are bottom-up.
+      const streaks = [[0.03, 0.22], [0.78, 0.97]].map(([left, right]) => {
+        let streakRows = 0, rows = 0;
+        const x0 = Math.floor(left * width), x1 = Math.floor(right * width);
+        for (let y = height - Math.floor(height * 0.96);
+          y < height - Math.floor(height * 0.68); y++) {
+          let identical = 0;
+          for (let x = x0 + 1; x < x1; x++) {
+            const i = (y * width + x) * 4;
+            if (pixels[i] === pixels[i - 4] && pixels[i + 1] === pixels[i - 3]
+              && pixels[i + 2] === pixels[i - 2]) identical++;
+          }
+          if (identical / (x1 - x0 - 1) > 0.8) streakRows++;
+          rows++;
+        }
+        return streakRows / rows;
+      });
       return { cell: spawn.x + ',' + spawn.y, yaw: camera.rotation.y,
         pitch: camera.rotation.x, eyeHeight: camera.position.y, minute: noon,
-        drawCalls: renderer.info.render.calls, palette: palette.size, samples,
+        drawCalls: renderer.info.render.calls, palette: palette.size, samples, streaks,
         shaderErrors: [...shaderErrors] };
     };
     // The west-facing spawn shows large green polygons and horizontal
