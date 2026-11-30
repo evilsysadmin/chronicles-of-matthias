@@ -1087,6 +1087,18 @@ export function chroniclesMeadowWildflowersGeometry() {
  * textured material handles the entire silhouette. It is built once when
  * the scene mounts; weather, movement and saves never rebuild it.
  */
+// A shared local-space pigment field connects the root flare, bole and
+// branch collars. This is restrained baked contact shading, not a second
+// bark texture or per-tree light. Identical seam positions share the tint.
+export function chroniclesBannerBarkContactShade(x, y, z) {
+  const root = 1 - THREE.MathUtils.smoothstep(y, -0.48, -0.12);
+  const fork = THREE.MathUtils.smoothstep(y, 0.10, 0.31)
+    * (1 - THREE.MathUtils.smoothstep(y, 0.40, 0.66));
+  const collar = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z), 0.12, 0.48);
+  const shade = 0.20 * root + 0.14 * fork * collar;
+  return [1 - shade, 1 - 0.84 * shade, 1 - 0.72 * shade];
+}
+
 export function chroniclesBranchingTrunkGeometry({ coarsePointer = false, woodland = false } = {}) {
   const radial = coarsePointer ? 5 : 7;
   const trunk = new THREE.CylinderGeometry(0.17, 0.29, 1, radial, coarsePointer ? 2 : 4);
@@ -1174,6 +1186,12 @@ export function chroniclesBranchingTrunkGeometry({ coarsePointer = false, woodla
     }
     position.needsUpdate = true;
     normal.needsUpdate = true;
+    const colors = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i += 1) {
+      colors.set(chroniclesBannerBarkContactShade(
+        position.getX(i), position.getY(i), position.getZ(i)), i * 3);
+    }
+    merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   }
   merged.computeBoundingSphere();
   return merged;
@@ -1886,7 +1904,7 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
     basalt: () => [chroniclesVolcanicBasaltGeometry(), lit(0x8a7c74, { map: texture('rock'), flatShading: true, vertexColors: true })],
     emberRock: () => [chroniclesVolcanicRockGeometry({ coarsePointer, ember: true }), roundedRock(0x5a4a44, { emissive: 0x5a1c04, emissiveIntensity: 0.35, vertexColors: true })],
     trunk: () => [new THREE.CylinderGeometry(0.2, 0.32, 1, 7), lit(0xffffff, { map: texture('bark', 2, 3) })],
-    broadleafTrunk: () => [chroniclesBranchingTrunkGeometry({ coarsePointer, woodland }), lit(0xffffff, { map: texture(woodland ? 'woodlandbark' : 'bark', 2, 3) })],
+    broadleafTrunk: () => [chroniclesBranchingTrunkGeometry({ coarsePointer, woodland }), lit(0xffffff, { map: texture(woodland ? 'woodlandbark' : 'bark', 2, 3), vertexColors: woodland })],
     crown: () => [chroniclesLayeredCanopyGeometry({ coarsePointer, woodland }),
       lit(woodland ? 0xffffff : 0xe6efdc, {
         map: texture(woodland ? 'woodlandleaves' : 'leaves', 3, 3),
