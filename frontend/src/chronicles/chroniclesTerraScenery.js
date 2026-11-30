@@ -3664,11 +3664,21 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
     if (denseMeadow && part === 'fallenWood') {
       const shades = ['#f3f0e5', '#dedfd0', '#e8e3d7', '#d9dccf']
         .map(hex => new THREE.Color(hex));
+      const tint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const seed = noise(Math.round(e[12] * 9), Math.round(e[14] * 9), 659);
-        mesh.setColorAt(index, shades[Math.min(shades.length - 1,
-          Math.floor(seed * shades.length))]);
+        const base = shades[Math.min(shades.length - 1, Math.floor(seed * shades.length))];
+        tint.copy(base);
+        // Share the nearby meadow's continuous moisture and dry-grass
+        // pigments, without erasing the timber's original seeded variation.
+        if (meadowHabitat) {
+          const { dry, fresh } = meadowHabitat(e[12] / CELL + center.x, e[14] / CELL + center.y);
+          tint.r *= 1 - 0.08 * fresh;
+          tint.g *= 1 - 0.035 * dry - 0.02 * fresh;
+          tint.b *= 1 - 0.12 * dry;
+        }
+        mesh.setColorAt(index, tint);
       });
       mesh.instanceColor.needsUpdate = true;
     }
