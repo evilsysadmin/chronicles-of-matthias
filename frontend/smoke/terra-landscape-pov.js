@@ -423,6 +423,37 @@ try {
         eyeHeight: camera.position.y, minute: noon, drawCalls, evidence,
         restoredChangedFraction: changed / (width * height), shaderErrors: [...shaderErrors] };
     };
+    // Inspect the other three real cardinal views from the same spawn,
+    // reusing the existing WebGL renderer and deterministic daylight.
+    // No new browser, map build, shader or gameplay camera behavior.
+    window.chroniclesSmokeSpawnFacing = direction => {
+      if (![0, 1, 2, 3].includes(direction)) throw new Error('Invalid cardinal facing');
+      const spawn = map.partyStart;
+      if (map.grid[spawn.y]?.[spawn.x] !== '.') throw new Error('C3 spawn blocked');
+      cycle.sync(noon);
+      camera.position.set((spawn.x - center.x) * CELL, EYE_HEIGHT,
+        (spawn.y - center.y) * CELL);
+      camera.rotation.set(0, direction === 0 ? 0 : -direction * Math.PI / 2, 0);
+      dome.position.copy(camera.position);
+      renderer.render(scene, camera);
+      const pixels = pixelBuffer();
+      const samples = [];
+      const palette = new Set();
+      for (let row = 1; row <= 12; row++) {
+        for (let col = 1; col <= 16; col++) {
+          const x = Math.floor(width * col / 17);
+          const y = Math.floor(height * row / 13);
+          const i = (y * width + x) * 4;
+          const rgb = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
+          palette.add(rgb);
+          samples.push(rgb);
+        }
+      }
+      return { cell: spawn.x + ',' + spawn.y, yaw: camera.rotation.y,
+        pitch: camera.rotation.x, eyeHeight: camera.position.y, minute: noon,
+        drawCalls: renderer.info.render.calls, palette: palette.size, samples,
+        shaderErrors: [...shaderErrors] };
+    };
     window.chroniclesSmokeSolarFrame = phase => {
       if (!Object.hasOwn(phases, phase)) throw new Error('Unknown solar audit phase');
       const minute = phases[phase];
