@@ -576,8 +576,14 @@ describe('Terra scenery', () => {
       expect(texture.image.width).toBe(32);
       expect(texture.image.height).toBe(32);
       expect(texture.repeat.toArray()).toEqual([repeat, repeat]);
-      expect(texture.magFilter).toBe(baseline.magFilter);
-      expect(texture.minFilter).toBe(baseline.minFilter);
+      expect(texture.magFilter).toBe(THREE.LinearFilter);
+      expect(texture.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+      expect(baseline.magFilter).toBe(THREE.NearestFilter);
+      expect(baseline.minFilter).toBe(THREE.NearestMipmapLinearFilter);
+      expect(texture.generateMipmaps).toBe(true);
+      expect(texture.anisotropy).toBe(baseline.anisotropy);
+      expect(texture.wrapS).toBe(THREE.RepeatWrapping);
+      expect(texture.wrapT).toBe(THREE.RepeatWrapping);
       expect(c3.material.emissive.getHex()).toBe(0);
       // Avoid applying a second dark green filter to the already coloured
       // leaf atlas, while preserving the generic biome's original material.
