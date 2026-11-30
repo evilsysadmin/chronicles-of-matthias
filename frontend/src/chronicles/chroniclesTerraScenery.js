@@ -613,7 +613,10 @@ export function chroniclesBannerCanopyLight(y, outward) {
   const height = THREE.MathUtils.smoothstep(y, -0.55, 0.95);
   const exposure = THREE.MathUtils.smoothstep(outward, 0.05, 0.85);
   return {
-    bounce: 0.035 + 0.11 * exposure * (0.45 + 0.55 * height),
+    // Exposed low leaves receive diffuse ground bounce. Keep the highest
+    // sunlit tips and deeply recessed pockets at their original values.
+    bounce: 0.035 + 0.11 * exposure * (0.45 + 0.55 * height)
+      + 0.035 * exposure * (1 - height),
     occlusion: 0.065 * (1 - exposure) * (1 - 0.65 * height),
   };
 }
