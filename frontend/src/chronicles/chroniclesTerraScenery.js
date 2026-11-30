@@ -3570,12 +3570,19 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
       // Reuse original bark texture and draw call; colour differentiates bark.
       const paleBark = new THREE.Color('#f2f2ea');
       const warmBark = new THREE.Color('#bba58b');
+      const mist = new THREE.Color('#d8e1e0');
+      const tint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const gridX = Math.round(e[12] / CELL) + center.x;
         const gridY = Math.round(e[14] / CELL) + center.y;
-        mesh.setColorAt(index, grid[gridY]?.[gridX] === '#'
-          && bannerRoadPaleTree(gridX, gridY) ? paleBark : warmBark);
+        const base = grid[gridY]?.[gridX] === '#'
+          && bannerRoadPaleTree(gridX, gridY) ? paleBark : warmBark;
+        // Match the crown's existing haze strength in the decorative
+        // rings. Keep the two authored bark species and nearby roots.
+        const { haze } = chroniclesBannerBackdropShrubPigment(
+          gridX, gridY, width, grid.length);
+        mesh.setColorAt(index, tint.copy(base).lerp(mist, haze * 0.55));
       });
       mesh.instanceColor.needsUpdate = true;
     }
