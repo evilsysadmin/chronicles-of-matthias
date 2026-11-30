@@ -176,9 +176,13 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
       // A second much smaller sliver breaks up each earthy margin.
       const moss = aprons[(i + 1) % aprons.length].clone()
         .lerp(tread[i % tread.length], 0.35);
+      // Keep isolated moss flecks subordinate to the larger verge.
+      // Reuse the local coverage field, fading their two outer vertices.
+      const mossCoverage = 0.72 + 0.28 * cover;
       add([x - width * 0.40, 0.087, -0.038],
         [x + width * 0.26, 0.087, 0.004],
-        [x - width * 0.13, 0.087, -0.006], moss, moss, moss, [0.45, 0.65, 0.45]);
+        [x - width * 0.13, 0.087, -0.006], moss, moss, moss,
+        [0.45 * mossCoverage, 0.65 * mossCoverage, 0.45 * mossCoverage]);
     }
     if (i % 2 === 1) {
       // Low upright leaf tips interrupt the ruler-straight grass silhouette.
