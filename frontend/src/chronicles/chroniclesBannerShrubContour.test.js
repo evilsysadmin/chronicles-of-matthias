@@ -43,7 +43,8 @@ describe('Banner Road scalloped shrub silhouettes', () => {
     expect(p.count / 3).toBe(coarsePointer ? 40 : 240);
     expect(p.array).toEqual(repeat.getAttribute('position').array);
     expect(p.count).toBe(generic.getAttribute('position').count);
-    expect(shrub.getAttribute('color')).toBeUndefined();
+    expect(shrub.getAttribute('color').count).toBe(p.count);
+    expect(generic.getAttribute('color')).toBeUndefined();
     let changed = 0, grounded = 0;
     lobes.forEach(([offset, scale], lobe) => {
       const piece = source.clone().scale(...scale).translate(...offset);

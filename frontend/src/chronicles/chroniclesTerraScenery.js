@@ -818,6 +818,19 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
       }
     });
     normals.needsUpdate = true;
+    // Shared local-height pigment, independent of lobe boundaries.
+    // Retain the atlas and per-instance tint; darken the sheltered base
+    // and leave the exposed crest almost neutral, with a warmer green.
+    const colors = new Float32Array(positions.count * 3);
+    const baseTint = new THREE.Color('#d2dfd0');
+    const crestTint = new THREE.Color('#fffbed');
+    const tint = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      tint.copy(baseTint).lerp(crestTint,
+        THREE.MathUtils.smoothstep(positions.getY(i), -0.46, 0.18));
+      colors.set([tint.r, tint.g, tint.b], i * 3);
+    }
+    merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     merged.computeBoundingBox();
   }
   merged.computeBoundingSphere();
@@ -1946,7 +1959,7 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
       : biome === 'plains'
         ? chroniclesLayeredShrubGeometry({ coarsePointer, woodland })
         : chroniclesOrganicCanopyGeometry({ coarsePointer, shrub: true }),
-      lit(woodland ? 0xffffff : 0xcbdcbd, { map: texture(woodland ? 'woodlandleaves' : 'leaves', 2, 2), flatShading: coarsePointer && !woodland })],
+      lit(woodland ? 0xffffff : 0xcbdcbd, { map: texture(woodland ? 'woodlandleaves' : 'leaves', 2, 2), flatShading: coarsePointer && !woodland, vertexColors: woodland && !brezalBackdrop && biome === 'plains' })],
     pine: () => [biome === 'snow' ? chroniclesSnowPineGeometry({ coarsePointer }) : new THREE.ConeGeometry(1, 1, coarsePointer ? 8 : 12), lit(0x9cb09c, { map: texture('leaves', 5, 2) })],
     pineSnow: () => [biome === 'snow' ? chroniclesSnowPineGeometry({ coarsePointer }) : new THREE.ConeGeometry(1, 1, coarsePointer ? 8 : 12), lit(0xf4f8fc, { map: texture('snow', 3, 1) })],
     deadTrunk: () => [chroniclesMarshDeadTrunkGeometry(), lit(0xcab8a0, { map: texture('bark', 1, 3), vertexColors: true })],
