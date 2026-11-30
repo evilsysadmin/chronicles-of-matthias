@@ -454,6 +454,48 @@ try {
         drawCalls: renderer.info.render.calls, palette: palette.size, samples,
         shaderErrors: [...shaderErrors] };
     };
+    // The west-facing spawn shows large green polygons and horizontal
+    // bands. Isolate real render layers in the existing desktop context
+    // rather than changing production art before identifying the culprit.
+    let restoreIsolation = () => {};
+    window.chroniclesSmokeSpawnIsolation = mode => {
+      restoreIsolation();
+      restoreIsolation = () => {};
+      const hide = object => {
+        if (!object) throw new Error('Missing isolation object: ' + mode);
+        const previous = object.visible;
+        object.visible = false;
+        restoreIsolation = () => { object.visible = previous; };
+      };
+      if (mode === 'without-scenery') hide(scenery);
+      else if (mode === 'without-shoulders') hide(scene.getObjectByName('chronicles-banner-road-shoulders'));
+      else if (mode === 'without-terrain') hide(ground);
+      else if (mode === 'without-meadow-warp') {
+        const original = ground.material;
+        const banks = scene.getObjectByName('chronicles-banner-earth-banks');
+        const bankMaterial = banks?.material;
+        // Material.clone does not copy onBeforeCompile; all stock
+        // lighting, atlas and vertex colours remain exactly the same.
+        const stock = original.clone();
+        ground.material = stock;
+        if (banks) banks.material = stock;
+        restoreIsolation = () => {
+          ground.material = original;
+          if (banks) banks.material = bankMaterial;
+          stock.dispose();
+        };
+      } else if (mode === 'isotropic-meadow') {
+        const map = ground.material.map;
+        const previous = map.anisotropy;
+        map.anisotropy = 1;
+        map.needsUpdate = true;
+        restoreIsolation = () => {
+          map.anisotropy = previous;
+          map.needsUpdate = true;
+        };
+      } else if (mode !== 'baseline') throw new Error('Unknown spawn isolation: ' + mode);
+      return window.chroniclesSmokeSpawnFacing(3);
+    };
     window.chroniclesSmokeSolarFrame = phase => {
       if (!Object.hasOwn(phases, phase)) throw new Error('Unknown solar audit phase');
       const minute = phases[phase];
