@@ -219,6 +219,27 @@ try {
                 'Distinct cardinal headings must show distinct landscape pixels');
             }
           }
+          if (!coarse) {
+            // Five one-variable diagnostics; mobile keeps its existing
+            // cardinal evidence and no extra browser or map is created.
+            try {
+              for (const mode of ['without-scenery', 'without-shoulders',
+                'without-terrain', 'without-meadow-warp', 'isotropic-meadow']) {
+                const frame = await page.evaluate(m => window.chroniclesSmokeSpawnIsolation(m), mode);
+                assert.deepEqual(frame.shaderErrors, []);
+                const file = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn-west-' + mode + '.png';
+                await page.screenshot({ path: file });
+                assert.ok((await stat(file)).size > 20000);
+                console.log('CHRONICLES_C3_ISOLATION mode=' + mode
+                  + ' changed=' + changedFraction(facings[3], frame.samples));
+              }
+            } finally {
+              const baseline = await page.evaluate(() => window.chroniclesSmokeSpawnIsolation('baseline'));
+              assert.ok(changedFraction(facings[3], baseline.samples) < 0.01,
+                'Isolation diagnostics must restore the west framebuffer');
+              assert.deepEqual(baseline.shaderErrors, []);
+            }
+          }
           const restoredNorth = await page.evaluate(() => window.chroniclesSmokeSpawnFacing(0));
           assert.ok(changedFraction(facings[0], restoredNorth.samples) < 0.01,
             'Cardinal audit must restore the north framebuffer');
