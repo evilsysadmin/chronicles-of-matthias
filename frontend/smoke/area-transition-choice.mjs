@@ -94,7 +94,9 @@ try {
         const journey = page.locator('[data-travel-roundtrip]');
         const forward = journey.locator('[data-roundtrip-forward]');
         const backward = journey.locator('[data-roundtrip-backward]');
-        const travelDialog = journey.getByRole('dialog');
+        // The production modal is portaled to document.body, not a
+        // descendant of the roundtrip fixture's section.
+        const travelDialog = page.locator('[data-chronicles-area-transition]').getByRole('dialog');
         const verify = async (map, cell, direction) => {
           assert.equal(await journey.getAttribute('data-map'), map);
           assert.equal(await journey.getAttribute('data-cell'), cell);
