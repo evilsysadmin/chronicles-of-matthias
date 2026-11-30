@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildChroniclesCampaignExterior, settlementHouseBlocks, settlementHouseFacing, chroniclesBannerCartWear, chroniclesBannerRoadErosion, chroniclesBannerMeadowDryness, chroniclesBannerMeadowFreshness, chroniclesBannerMeadowRootDistance, chroniclesBannerWoodlandDensityShade, chroniclesBannerHorizonRise, chroniclesBannerGatewayShade } from './chroniclesCampaignExterior3D.js';
+import { buildChroniclesCampaignExterior, settlementHouseBlocks, settlementHouseFacing, chroniclesBannerCartWear, chroniclesBannerRoadErosion, chroniclesBannerMeadowDryness, chroniclesBannerMeadowFreshness, chroniclesBannerMeadowRootDistance, chroniclesBannerMeadowRootShade, chroniclesBannerWoodlandDensityShade, chroniclesBannerHorizonRise, chroniclesBannerGatewayShade } from './chroniclesCampaignExterior3D.js';
 import swordhavenFirstBook from './maps/swordhaven-first-book.json';
 import bannerRoadFirstBook from './maps/banner-road-first-book.json';
 import rookwood from './maps/rookwood-first-book.json';
@@ -531,6 +531,26 @@ describe('Chronicles file-authored exterior renderer', () => {
     expect(original.material.map.image.height).toBe(panorama.material.map.image.height);
   });
 
+  it('lifts the root penumbra without weakening trunk contact or darkening clearings', () => {
+    const shade = chroniclesBannerMeadowRootShade;
+    expect(shade(0)).toBe(0.25);
+    expect(shade(0.6)).toBe(0.25);
+    expect(shade(2.8)).toBe(0);
+    expect(shade(4)).toBe(0);
+    let previous = 0.25;
+    for (let i = 0; i <= 280; i++) {
+      const d = i / 100;
+      const original = 0.25 * (1 - THREE.MathUtils.smoothstep(d, 0.6, 2.8));
+      expect(shade(d)).toBeLessThanOrEqual(previous + 1e-10);
+      expect(shade(d)).toBeGreaterThanOrEqual(0);
+      expect(shade(d)).toBeLessThanOrEqual(original + 1e-10);
+      expect(shade(d)).toBeGreaterThanOrEqual(original * 0.82 - 1e-10);
+      previous = shade(d);
+    }
+    const original = 0.25 * (1 - THREE.MathUtils.smoothstep(1.6, 0.6, 2.8));
+    expect(shade(1.6) / original).toBeCloseTo(0.82, 8);
+  });
+
   it('deepens overlapping woodland margins without darkening isolated roots or clearings', () => {
     const shade = chroniclesBannerWoodlandDensityShade;
     const isolated = ['.....', '..#..', '.....', '.....', '.....'];
@@ -600,7 +620,10 @@ describe('Chronicles file-authored exterior renderer', () => {
       }));
       const densityShade = 0.055 * smooth(nearest, 0.6, 1.2)
         * (1 - smooth(nearest, 1.2, 2.8)) * smooth(cover, 1, 4);
-      const shade = 0.25 * (1 - smooth(nearest, 0.6, 2.8)) + densityShade;
+      const rootShade = 0.25 * (1 - smooth(nearest, 0.6, 2.8))
+        * (1 - 0.18 * smooth(nearest, 0.6, 1.6));
+      const shade = rootShade + densityShade;
+      expect(chroniclesBannerMeadowRootShade(nearest)).toBeCloseTo(rootShade, 8);
       expect(chroniclesBannerWoodlandDensityShade(grid, x, y, nearest))
         .toBeCloseTo(densityShade, 8);
       const dry = chroniclesBannerMeadowDryness(x, y, nearest);
