@@ -2,6 +2,12 @@ import { useRef } from 'react';
 
 // Touch selection survives a slow paint: the selected hero's next touch
 // opens its dossier, even when the browser takes over 600 ms to render.
+// Keyboard/assistive clicks have detail=0, even when a cancelled touch
+// previously left pointer metadata on the button.
+export function chroniclesIsTouchPortraitClick(pointerType, detail) {
+  return pointerType === 'touch' && detail > 0;
+}
+
 export function chroniclesSecondTouchOpensSheet({ touch, previouslyTouched, selected }) {
   return touch && previouslyTouched && selected;
 }
@@ -23,7 +29,7 @@ export default function ChroniclesPartyAvatarButton({
   const targetClickAt = useRef(0);
 
   const handleClick = (event) => {
-    const touch = pointerType.current === 'touch';
+    const touch = chroniclesIsTouchPortraitClick(pointerType.current, event.detail);
     pointerType.current = '';
     if (targeting) {
       targetedOnFirstClick.current = true;
@@ -78,6 +84,10 @@ export default function ChroniclesPartyAvatarButton({
   return (
     <button type="button" {...props}
       onPointerDown={(event) => { pointerType.current = event.pointerType; }}
+      onPointerCancel={() => {
+        pointerType.current = '';
+        previouslyTouched.current = false;
+      }}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
       onKeyDown={handleKeyDown}
