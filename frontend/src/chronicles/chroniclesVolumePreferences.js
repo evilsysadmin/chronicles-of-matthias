@@ -31,8 +31,13 @@ function readStored(owner) {
     if (!levels || typeof levels !== 'object') return null;
     const valid = (value) => typeof value === 'number' && Number.isFinite(value)
       && value >= 0 && value <= 1;
-    return valid(levels.music) && valid(levels.fx)
-      ? { music: levels.music, fx: levels.fx } : null;
+    // A corrupt channel must not discard the other account-owned value,
+    // especially an explicit 0 (mute). Default only the invalid channel.
+    if (!valid(levels.music) && !valid(levels.fx)) return null;
+    return {
+      music: valid(levels.music) ? levels.music : DEFAULT_LEVELS.music,
+      fx: valid(levels.fx) ? levels.fx : DEFAULT_LEVELS.fx,
+    };
   } catch {
     return null;
   }

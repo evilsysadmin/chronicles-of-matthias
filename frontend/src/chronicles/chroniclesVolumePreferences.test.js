@@ -70,6 +70,23 @@ describe('Chronicles account-scoped audio levels', () => {
     expect(getChroniclesAudioVolumes()).toEqual({ music: 1, fx: 1 });
   });
 
+  it.each([
+    [{ music: 0, fx: 'broken' }, { music: 0, fx: 1 }, 'fx'],
+    [{ music: -1, fx: 0 }, { music: 1, fx: 0 }, 'music'],
+    [{ music: 0.35 }, { music: 0.35, fx: 1 }, 'fx'],
+  ])('preserves the valid channel of a partially corrupt account record (%j)', (stored, expected, channel) => {
+    localStorage.setItem(USERNAME, 'alice');
+    bindProfileStorageIdentity('alice');
+    localStorage.setItem(account('alice'), JSON.stringify(stored));
+    localStorage.setItem('chronicles-audio-levels-legacy-imported-v1', 'alice');
+    localStorage.setItem('chronicles-fx-volume', '0.9');
+    expect(getChroniclesAudioVolumes()).toEqual(expected);
+    setChroniclesAudioVolume(channel, 0.25);
+    expect(getChroniclesAudioVolumes()).toEqual({ ...expected, [channel]: 0.25 });
+    expect(JSON.parse(localStorage.getItem(account('alice'))))
+      .toEqual({ ...expected, [channel]: 0.25 });
+  });
+
   it('repairs a corrupt account record without throwing and keeps zero volume exact', () => {
     localStorage.setItem(USERNAME, 'alice');
     bindProfileStorageIdentity('alice');
