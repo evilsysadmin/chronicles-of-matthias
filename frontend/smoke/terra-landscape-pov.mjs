@@ -185,6 +185,7 @@ try {
           // observations on this same page, then restore north and prove
           // the diagnostic did not mutate the real scene.
           const facings = [];
+          const cardinalStreaks = [];
           for (const [direction, name] of [[0, 'north'], [1, 'east'], [2, 'south'], [3, 'west']]) {
             const frame = await page.evaluate(d => window.chroniclesSmokeSpawnFacing(d), direction);
             assert.equal(frame.cell, spawn.cell);
@@ -204,6 +205,8 @@ try {
             console.log('CHRONICLES_C3_CARDINAL_VIEW width=' + width + ' direction=' + name
               + ' calls=' + frame.drawCalls + ' colors=' + frame.palette);
             facings.push(frame.samples);
+            cardinalStreaks.push(frame.streaks);
+            console.log('CHRONICLES_C3_STREAKS direction=' + name + ' ' + JSON.stringify(frame.streaks));
           }
           // Compare coarse framebuffer samples, not screenshots by name:
           // different headings must actually show different scenery.
@@ -244,6 +247,16 @@ try {
           assert.ok(changedFraction(facings[0], restoredNorth.samples) < 0.01,
             'Cardinal audit must restore the north framebuffer');
           assert.deepEqual(restoredNorth.shaderErrors, []);
+          if (!coarse) {
+            // #1705 desktop baseline: east [0.192, 0.723],
+            // west [0.536, 0.496], south [0, 0].
+            // Fail the candidate if either lateral foreground still
+            // contains extensive flat/striped rows. Capture artifacts first.
+            for (const direction of [1, 3]) {
+              assert.ok(cardinalStreaks[direction].every(value => value < 0.35),
+                'Lateral terrain streak regression: ' + JSON.stringify(cardinalStreaks[direction]));
+            }
+          }
           assert.deepEqual(errors, [], 'No browser errors during solar/cardinal audit');
         } else if (mapId === 'terra-e2') {
           assert.ok(Number(state.cragCount) > 0, 'Real blocked ridges must render');

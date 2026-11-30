@@ -593,7 +593,28 @@ describe('Chronicles file-authored exterior renderer', () => {
     expect(other.material.vertexColors).toBe(false);
     expect(other.geometry.getAttribute('color')).toBeUndefined();
     expect(full.material.map).toBe(chroniclesPixelTexture('meadow'));
-    expect(full.geometry.index.count / 3).toBeLessThan(800);
+    // Half-cell tessellation bounds the near-camera triangles and aligns
+    // the surface to every authored party cell without changing its extent.
+    const { width, depth, widthSegments, depthSegments } = full.geometry.parameters;
+    expect(width / widthSegments).toBe(2);
+    expect(depth / depthSegments).toBe(2);
+    expect(full.geometry.index.count / 3).toBeLessThan(10000);
+    const uv = full.geometry.getAttribute('uv');
+    const normals = full.geometry.getAttribute('normal');
+    const playable = new Set();
+    for (let i = 0; i < pos.count; i++) {
+      if (normals.getY(i) < 0.5) continue;
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (x % 4 === 0 && z % 4 === 0) playable.add(x + ',' + z);
+      expect(uv.getX(i)).toBeCloseTo(x / width + 0.5, 6);
+      expect(uv.getY(i)).toBeCloseTo(0.5 - z / depth, 6);
+    }
+    for (let y = 0; y < plan.height; y++) {
+      for (let x = 0; x < plan.width; x++) {
+        expect(playable.has(((x - plan.center.x) * 4) + ','
+          + ((y - plan.center.y) * 4))).toBe(true);
+      }
+    }
     expect(color.count).toBe(pos.count);
     expect(mobile.geometry.getAttribute('color').array).toEqual(color.array);
     expect(mobile.geometry.getAttribute('position').array).toEqual(pos.array);
