@@ -440,8 +440,12 @@ export function chroniclesPixelTexture(kind) {
   // Up close every texel is a crisp square; far away mipmaps keep it calm.
   const softTerrain = kind === 'meadow' || kind === 'terrafield'
     || kind === 'bannerlimestone' || kind === 'bannertrack' || kind === 'woodlandpath' || kind === 'uplandrock' || kind === 'marshpeat' || kind === 'ashpath' || kind === 'heathpath' || kind === 'heath';
-  texture.magFilter = softTerrain ? THREE.LinearFilter : THREE.NearestFilter;
-  texture.minFilter = softTerrain
+  // C3 uses continuous leaf pigments, but nearest sampling still turns
+  // close-up crowns into square texels. Smooth only this woodland atlas;
+  // keep its resolution, mip chain and anisotropy budget unchanged.
+  const softSample = softTerrain || kind === 'woodlandleaves';
+  texture.magFilter = softSample ? THREE.LinearFilter : THREE.NearestFilter;
+  texture.minFilter = softSample
     ? THREE.LinearMipmapLinearFilter : THREE.NearestMipmapLinearFilter;
   if (softTerrain) texture.anisotropy = 4; // Calm grazing-angle soil and meadow.
   texture.generateMipmaps = true;
