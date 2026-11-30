@@ -53,6 +53,21 @@ describe('Chronicles account-scoped audio levels', () => {
     expect(getChroniclesAudioVolumes()).toEqual({ music: 0.2, fx: 0.65 });
   });
 
+  it('restores a missing migration marker without leaking legacy sliders to another account', () => {
+    localStorage.setItem(USERNAME, 'alice');
+    bindProfileStorageIdentity('alice');
+    localStorage.setItem(account('alice'), JSON.stringify({ music: 0.3, fx: 0 }));
+    localStorage.setItem('chronicles-fx-volume', '0.2');
+    localStorage.setItem('chess-study-music-volume', '0.4');
+    expect(getChroniclesAudioVolumes()).toEqual({ music: 0.3, fx: 0 });
+    expect(localStorage.getItem('chronicles-audio-levels-legacy-imported-v1')).toBe('alice');
+
+    localStorage.setItem(USERNAME, 'bob');
+    bindProfileStorageIdentity('bob');
+    expect(getChroniclesAudioVolumes()).toEqual({ music: 1, fx: 1 });
+    expect(JSON.parse(localStorage.getItem(account('alice')))).toEqual({ music: 0.3, fx: 0 });
+  });
+
   it('rejects stale-tab writes when another account has logged in', () => {
     localStorage.setItem(USERNAME, 'alice');
     bindProfileStorageIdentity('alice');

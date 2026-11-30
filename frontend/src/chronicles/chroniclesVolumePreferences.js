@@ -59,7 +59,15 @@ export function getChroniclesAudioVolumes() {
     return getStorageItem(STORAGE_LOCAL, USERNAME_KEY) ? DEFAULT_LEVELS : readLegacy();
   }
   const saved = readStored(owner);
-  if (saved) return saved;
+  if (saved) {
+    // An account record proves migration has already happened, even if
+    // the browser lost the separate marker. Never import its legacy
+    // compatibility sliders into the next account.
+    if (getStorageItem(STORAGE_LOCAL, LEGACY_IMPORTED_KEY) === null) {
+      setStorageItem(STORAGE_LOCAL, LEGACY_IMPORTED_KEY, owner);
+    }
+    return saved;
+  }
 
   // One-time import of EXISTING volume choices from the older standalone
   // slider. Subsequent accounts start at defaults, never inheriting another
