@@ -7,12 +7,23 @@ import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
 export function createBannerCitySkyline({ grid, center, coarsePointer = false }) {
   if (grid.length !== 15 || grid[0]?.length !== 21 || grid[1]?.[10] !== '.') return null;
   const parts = [];
+  // Share the distant woodland's cool mist pigment. A restrained vertical
+  // gradient blends the wall base into the forest while retaining readable
+  // roof silhouettes and arrow slits above it. This is baked albedo tint,
+  // not a second fog layer, light or shader.
+  const mist = new THREE.Color('#d8e1e0');
+  const tint = new THREE.Color();
   const add = (geometry, x, y, z, hex, yaw = 0) => {
     geometry.rotateY(yaw);
     geometry.translate(x, y, z);
     const color = new THREE.Color(hex);
     const rgb = [];
-    for (let i = 0; i < geometry.getAttribute('position').count; i++) rgb.push(color.r, color.g, color.b);
+    const positions = geometry.getAttribute('position');
+    for (let i = 0; i < positions.count; i++) {
+      const haze = 0.18 - 0.10 * THREE.MathUtils.smoothstep(positions.getY(i), 0, 12);
+      tint.copy(color).lerp(mist, haze);
+      rgb.push(tint.r, tint.g, tint.b);
+    }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
     parts.push(geometry);
   };
