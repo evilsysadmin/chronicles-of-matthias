@@ -793,6 +793,14 @@ export function chroniclesBannerMeadowRootDistance(grid, x, y) {
   return distance;
 }
 
+// Diffuse meadow light lifts the outer root-shadow penumbra while
+// preserving contact darkness and completely neutral open clearings.
+export function chroniclesBannerMeadowRootShade(distance) {
+  const smooth = THREE.MathUtils.smoothstep;
+  const contact = 1 - smooth(distance, 0.6, 2.8);
+  return 0.25 * contact * (1 - 0.18 * smooth(distance, 0.6, 1.6));
+}
+
 // Extra occlusion in overlapping woodland margins, not under isolated
 // roots or in open clearings. Baked once into existing terrain vertices.
 export function chroniclesBannerWoodlandDensityShade(grid, x, y, distance) {
@@ -1306,7 +1314,7 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
       const distance = chroniclesBannerMeadowRootDistance(grid, x, y);
       const gatewayShade = width === 21 && height === 15
         ? chroniclesBannerGatewayShade(positions.getX(i), positions.getZ(i)) : 0;
-      const shade = 0.25 * (1 - THREE.MathUtils.smoothstep(distance, 0.6, 2.8))
+      const shade = chroniclesBannerMeadowRootShade(distance)
         + (width === 21 && height === 15
           ? chroniclesBannerWoodlandDensityShade(grid, x, y, distance) : 0);
       // Warm the open clearings relative to the cooler forest floor.
