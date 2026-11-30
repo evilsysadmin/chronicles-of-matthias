@@ -767,6 +767,16 @@ export function chroniclesBannerShrubContour(x, y, z) {
   return [x * recess, y + crest, z * recess];
 }
 
+// Soft pockets in the upper shoulders separate the existing foliage lobes.
+// Both creases follow local coordinates, so duplicate vertices agree.
+export function chroniclesBannerShrubPocket(x, y, z) {
+  const smooth = THREE.MathUtils.smoothstep;
+  const shoulder = smooth(y, -0.46, -0.16) * (1 - smooth(y, 0.02, 0.20));
+  const left = Math.exp(-((x + 0.24 + 0.22 * z) ** 2) / 0.035);
+  const right = Math.exp(-((x - 0.22 - 0.20 * z) ** 2) / 0.035);
+  return 0.15 * shoulder * Math.max(left, right);
+}
+
 export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland = false } = {}) {
   const lobes = woodland ? [
     [[0.04, -0.24, -0.02], [0.83, 0.49, 0.72]],
@@ -828,6 +838,11 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
     for (let i = 0; i < positions.count; i++) {
       tint.copy(baseTint).lerp(crestTint,
         THREE.MathUtils.smoothstep(positions.getY(i), -0.46, 0.18));
+      const pocket = chroniclesBannerShrubPocket(
+        positions.getX(i), positions.getY(i), positions.getZ(i));
+      tint.r *= 1 - pocket;
+      tint.g *= 1 - pocket * 0.80;
+      tint.b *= 1 - pocket * 0.65;
       colors.set([tint.r, tint.g, tint.b], i * 3);
     }
     merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
