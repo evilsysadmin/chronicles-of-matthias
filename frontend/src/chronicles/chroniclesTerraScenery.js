@@ -777,6 +777,13 @@ export function chroniclesBannerShrubPocket(x, y, z) {
   return 0.15 * shoulder * Math.max(left, right);
 }
 
+// Continuous leaf-tone variation on the exposed upper foliage only.
+// Local position (not lobe index) keeps shared vertices in agreement.
+export function chroniclesBannerShrubCrestPigment(x, y, z) {
+  return 0.14 * THREE.MathUtils.smoothstep(y, -0.16, 0.18)
+    * (0.5 + 0.5 * Math.sin(x * 5.2 + z * 3.1));
+}
+
 export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland = false } = {}) {
   const lobes = woodland ? [
     [[0.04, -0.24, -0.02], [0.83, 0.49, 0.72]],
@@ -834,6 +841,7 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
     const colors = new Float32Array(positions.count * 3);
     const baseTint = new THREE.Color('#d2dfd0');
     const crestTint = new THREE.Color('#fffbed');
+    const leafTint = new THREE.Color('#d9e3b2');
     const tint = new THREE.Color();
     for (let i = 0; i < positions.count; i++) {
       tint.copy(baseTint).lerp(crestTint,
@@ -843,6 +851,8 @@ export function chroniclesLayeredShrubGeometry({ coarsePointer = false, woodland
       tint.r *= 1 - pocket;
       tint.g *= 1 - pocket * 0.80;
       tint.b *= 1 - pocket * 0.65;
+      tint.lerp(leafTint, chroniclesBannerShrubCrestPigment(
+        positions.getX(i), positions.getY(i), positions.getZ(i)));
       colors.set([tint.r, tint.g, tint.b], i * 3);
     }
     merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));

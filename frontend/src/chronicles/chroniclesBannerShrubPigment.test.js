@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { chroniclesMapById } from './chroniclesMapCatalog.js';
-import { buildTerraScenery, chroniclesLayeredShrubGeometry, chroniclesBannerShrubPocket } from './chroniclesTerraScenery.js';
+import { buildTerraScenery, chroniclesLayeredShrubGeometry, chroniclesBannerShrubPocket, chroniclesBannerShrubCrestPigment } from './chroniclesTerraScenery.js';
 
 describe('Banner Road shared shrub height pigments', () => {
   it('shades only upper lobe creases and preserves roots and exposed crests', () => {
@@ -19,12 +19,27 @@ describe('Banner Road shared shrub height pigments', () => {
     }
   });
 
+  it('varies exposed leaf tones without tinting the soil-contact skirt', () => {
+    const pigment = chroniclesBannerShrubCrestPigment;
+    for (let x = -0.8; x <= 0.8; x += 0.1) {
+      expect(pigment(x, -0.46, 0)).toBe(0);
+      expect(pigment(x, -0.16, 0)).toBe(0);
+      for (let y = -0.46; y <= 0.4; y += 0.04) {
+        expect(pigment(x, y, 0.2)).toBeGreaterThanOrEqual(0);
+        expect(pigment(x, y, 0.2)).toBeLessThanOrEqual(0.14);
+      }
+    }
+    expect(pigment(Math.PI / 10.4, 0.18, 0)).toBeCloseTo(0.14, 8);
+    expect(pigment(-Math.PI / 10.4, 0.18, 0)).toBeCloseTo(0, 8);
+  });
+
   it.each([true, false])('uses a continuous bounded pigment across all lobes (coarse=%s)', coarsePointer => {
     const shrub = chroniclesLayeredShrubGeometry({ coarsePointer, woodland: true });
     const copy = chroniclesLayeredShrubGeometry({ coarsePointer, woodland: true });
     const generic = chroniclesLayeredShrubGeometry({ coarsePointer });
     const p = shrub.getAttribute('position'), c = shrub.getAttribute('color');
     const base = new THREE.Color('#d2dfd0'), crest = new THREE.Color('#fffbed');
+    const leaf = new THREE.Color('#d9e3b2');
     expect(c.count).toBe(p.count);
     expect(p.count / 3).toBe(coarsePointer ? 40 : 240);
     expect(c.array).toEqual(copy.getAttribute('color').array);
@@ -37,6 +52,9 @@ describe('Banner Road shared shrub height pigments', () => {
       expected.r *= 1 - pocket;
       expected.g *= 1 - pocket * 0.80;
       expected.b *= 1 - pocket * 0.65;
+      const h = Math.max(0, Math.min(1, (p.getY(i) + 0.16) / 0.34));
+      expected.lerp(leaf, 0.14 * h * h * (3 - 2 * h)
+        * (0.5 + 0.5 * Math.sin(p.getX(i) * 5.2 + p.getZ(i) * 3.1)));
       if (pocket > 0.025) shaded++;
       expect(c.getX(i)).toBeCloseTo(expected.r, 6);
       expect(c.getY(i)).toBeCloseTo(expected.g, 6);
