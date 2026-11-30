@@ -181,7 +181,49 @@ try {
             assert.ok(measured.pixels >= pixels,
               name + ' spawn contribution fell below ' + pixels + ' pixels: ' + JSON.stringify(measured));
           }
-          assert.deepEqual(errors, [], 'No browser errors during solar audit');
+          // North is already captured above. Add the other cardinal
+          // observations on this same page, then restore north and prove
+          // the diagnostic did not mutate the real scene.
+          const facings = [];
+          for (const [direction, name] of [[0, 'north'], [1, 'east'], [2, 'south'], [3, 'west']]) {
+            const frame = await page.evaluate(d => window.chroniclesSmokeSpawnFacing(d), direction);
+            assert.equal(frame.cell, spawn.cell);
+            assert.equal(frame.yaw, direction === 0 ? 0 : -direction * Math.PI / 2);
+            assert.equal(frame.pitch, spawn.pitch);
+            assert.equal(frame.eyeHeight, spawn.eyeHeight);
+            assert.equal(frame.minute, spawn.minute);
+            assert.deepEqual(frame.shaderErrors, []);
+            assert.ok(frame.drawCalls > 0 && frame.drawCalls < 160,
+              name + ' spawn view must respect existing draw-call budget');
+            assert.ok(frame.palette > 20, name + ' spawn framebuffer must not be blank');
+            if (direction !== 0) {
+              const file = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn-' + name + '.png';
+              await page.screenshot({ path: file });
+              assert.ok((await stat(file)).size > 20000);
+            }
+            console.log('CHRONICLES_C3_CARDINAL_VIEW width=' + width + ' direction=' + name
+              + ' calls=' + frame.drawCalls + ' colors=' + frame.palette);
+            facings.push(frame.samples);
+          }
+          // Compare coarse framebuffer samples, not screenshots by name:
+          // different headings must actually show different scenery.
+          const changedFraction = (a, b) => a.filter((v, i) => {
+            const w = b[i];
+            return Math.abs((v >> 16) - (w >> 16))
+              + Math.abs(((v >> 8) & 255) - ((w >> 8) & 255))
+              + Math.abs((v & 255) - (w & 255)) > 12;
+          }).length / a.length;
+          for (let i = 0; i < facings.length; i++) {
+            for (let j = i + 1; j < facings.length; j++) {
+              assert.ok(changedFraction(facings[i], facings[j]) > 0.05,
+                'Distinct cardinal headings must show distinct landscape pixels');
+            }
+          }
+          const restoredNorth = await page.evaluate(() => window.chroniclesSmokeSpawnFacing(0));
+          assert.ok(changedFraction(facings[0], restoredNorth.samples) < 0.01,
+            'Cardinal audit must restore the north framebuffer');
+          assert.deepEqual(restoredNorth.shaderErrors, []);
+          assert.deepEqual(errors, [], 'No browser errors during solar/cardinal audit');
         } else if (mapId === 'terra-e2') {
           assert.ok(Number(state.cragCount) > 0, 'Real blocked ridges must render');
           assert.ok(Number(state.pebbleCount) > 10, 'Walkable foothills need scree');
