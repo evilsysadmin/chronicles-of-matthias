@@ -1610,6 +1610,34 @@ describe('Terra scenery', () => {
   });
 
 
+  it.each([true, false])('joins sedge leaves along a continuous shaded shoulder (coarse=%s)', coarsePointer => {
+    const geometry = chroniclesMeadowSedgeGeometry({ coarsePointer });
+    const p = geometry.getAttribute('position'), c = geometry.getAttribute('color');
+    const v = (attr, i) => new THREE.Vector3().fromBufferAttribute(attr, i);
+    const count = coarsePointer ? 4 : 7;
+    let offset = 0;
+    for (let i = 0; i < count; i++) {
+      const root = v(p, offset), right = v(p, offset + 1), left = v(p, offset + 2);
+      const tip = v(p, offset + 5);
+      expect(root.y).toBeCloseTo(0.012, 6);
+      expect(v(p, offset + 3)).toEqual(left);
+      expect(v(p, offset + 4)).toEqual(right);
+      expect(v(c, offset + 3)).toEqual(v(c, offset + 2));
+      expect(v(c, offset + 4)).toEqual(v(c, offset + 1));
+      expect(right.distanceTo(left)).toBeCloseTo(2 * (0.09 + (i % 3) * 0.025) * 0.65, 6);
+      expect(left.y).toBeCloseTo(tip.y * 0.44, 6);
+      expect(new THREE.Triangle(root, right, left).getArea()).toBeGreaterThan(0.001);
+      expect(new THREE.Triangle(left, right, tip).getArea()).toBeGreaterThan(0.001);
+      expect(v(c, offset).y).toBeLessThan(v(c, offset + 1).y);
+      expect(v(c, offset + 1).y).toBeLessThan(v(c, offset + 5).y);
+      offset += 6;
+      if (!coarsePointer && i % 3 === 1) offset += 3;
+    }
+    expect(p.count).toBe(coarsePointer ? 24 : 48);
+    expect(offset).toBe(p.count);
+    geometry.dispose();
+  });
+
   it('mixes genuinely different meadow silhouettes while keeping light mobile geometry', () => {
     const thin = chroniclesMeadowGrassGeometry();
     const sedge = chroniclesMeadowSedgeGeometry();

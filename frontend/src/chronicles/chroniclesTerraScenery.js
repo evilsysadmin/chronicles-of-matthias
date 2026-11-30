@@ -931,9 +931,9 @@ export function chroniclesMeadowSedgeGeometry({ coarsePointer = false } = {}) {
   const roots = ['#506e3a', '#687d47', '#657b44'].map(hex => new THREE.Color(hex));
   const tips = ['#9fb16e', '#b3bb77', '#819f62'].map(hex => new THREE.Color(hex));
   const seeds = new THREE.Color('#b5a574');
-  const triangle = (a, b, c, color) => {
+  const triangle = (a, b, c, ca, cb = ca, cc = ca) => {
     positions.push(...a, ...b, ...c);
-    for (let j = 0; j < 3; j += 1) colors.push(color.r, color.g, color.b);
+    for (const tint of [ca, cb, cc]) colors.push(tint.r, tint.g, tint.b);
   };
   for (let i = 0; i < (coarsePointer ? 4 : 7); i += 1) {
     const angle = i * Math.PI * (3 - Math.sqrt(5));
@@ -945,20 +945,23 @@ export function chroniclesMeadowSedgeGeometry({ coarsePointer = false } = {}) {
     const reach = 0.15 + (i % 3) * 0.045;
     const height = (0.38 + (i % 4) * 0.055) * (coarsePointer ? 0.88 : 1);
     const width = 0.09 + (i % 3) * 0.025;
-    const baseLeft = [x - sidewaysX * width, 0.012, z - sidewaysZ * width];
-    const baseRight = [x + sidewaysX * width, 0.012, z + sidewaysZ * width];
+    // Two joined triangles, rather than overlapping disconnected
+    // pennants: a rooted point, a broad shoulder and a tapered tip.
+    // The shared edge has identical positions and pigments.
+    const root = [x, 0.012, z];
     const mx = x + Math.cos(angle) * reach * 0.40;
     const mz = z + Math.sin(angle) * reach * 0.40;
-    const mid = [mx, height * 0.65, mz];
-    // A broad base and narrower, bent upper leaf read differently from
-    // upright turf even at the fixed eye-level forest screenshot distance.
-    triangle(baseLeft, baseRight, mid, roots[i % roots.length]);
-    triangle([mx - sidewaysX * width * 0.43, height * 0.60,
-      mz - sidewaysZ * width * 0.43],
-    [mx + sidewaysX * width * 0.43, height * 0.60,
-      mz + sidewaysZ * width * 0.43],
-    [x + Math.cos(angle) * reach, height,
-      z + Math.sin(angle) * reach], tips[i % tips.length]);
+    const shoulderLeft = [mx - sidewaysX * width * 0.65, height * 0.44,
+      mz - sidewaysZ * width * 0.65];
+    const shoulderRight = [mx + sidewaysX * width * 0.65, height * 0.44,
+      mz + sidewaysZ * width * 0.65];
+    const tip = [x + Math.cos(angle) * reach, height,
+      z + Math.sin(angle) * reach];
+    const rootShade = roots[i % roots.length];
+    const tipShade = tips[i % tips.length];
+    const midShade = rootShade.clone().lerp(tipShade, 0.48);
+    triangle(root, shoulderRight, shoulderLeft, rootShade, midShade, midShade);
+    triangle(shoulderLeft, shoulderRight, tip, midShade, midShade, tipShade);
     if (!coarsePointer && i % 3 === 1) {
       // Tiny low straw-coloured tips: never large flowers or opaque cones.
       const sx = x + Math.cos(angle) * reach;
