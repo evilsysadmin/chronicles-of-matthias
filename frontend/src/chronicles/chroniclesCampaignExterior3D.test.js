@@ -947,26 +947,38 @@ describe('Chronicles file-authored exterior renderer', () => {
     }
     expect(largestSoilPatch).toBeGreaterThan(20);
     expect(largestSoilPatch).toBeLessThan(220);
-    // V77: soil islands must have *internal* cool/warm grain, not a single
-    // large, flat brown polygon; the mask/area itself remains identical.
-    // The fine sward must also contain two subtly different moss/olive
-    // shades. All of this lives in the original single cached meadow atlas.
+    // Preserve all four loam shades. Sward and moss now transition
+    // through the continuous green ramp rather than fixed colour masks.
     for (const shade of [
       [0x87, 0x81, 0x66], [0x6d, 0x69, 0x52],
       [0x75, 0x6f, 0x57], [0x80, 0x7e, 0x62],
-      [0x90, 0xa0, 0x78], [0x7a, 0x90, 0x64],
-      [0x51, 0x6b, 0x4b], [0x40, 0x5b, 0x3c],
     ]) {
       expect(colours.has(shade.join(','))).toBe(true);
     }
-    // Continuous green pigments replace the six quantized/dithered
-    // grass levels; fixed soil and accent texels above remain intact.
-    expect(colours.size).toBeGreaterThan(70);
+    expect(colours.size).toBeGreaterThan(120);
     const greenShades = new Set();
+    let greenEdges = 0, hardGreenEdges = 0;
     for (let i = 0; i < image.length; i += 4) {
-      if (image[i + 1] > image[i]) greenShades.add(image[i + 1]);
+      if (image[i + 1] <= image[i]) continue;
+      greenShades.add(image[i + 1]);
+      const pixel = i / 4;
+      const x = pixel % side, y = Math.floor(pixel / side);
+      for (const neighbor of [y * side + (x + 1) % side,
+        ((y + 1) % side) * side + x]) {
+        const j = neighbor * 4;
+        if (image[j + 1] <= image[j]) continue;
+        greenEdges++;
+        const delta = Math.abs(image[i] - image[j])
+          + Math.abs(image[i + 1] - image[j + 1])
+          + Math.abs(image[i + 2] - image[j + 2]);
+        if (delta > 50) hardGreenEdges++;
+      }
     }
-    expect(greenShades.size).toBeGreaterThan(35);
+    expect(greenShades.size).toBeGreaterThan(60);
+    expect(greenEdges).toBeGreaterThan(30000);
+    // Previous hard sward boundaries affected ~2.95% of green edges.
+    // The continuous candidate measures ~0.85%, with room for fine detail.
+    expect(hardGreenEdges / greenEdges).toBeLessThan(0.012);
     // The distinct native Terra ground atlas is still separate and the
     // exact scene topology/collision remains fixed.
     expect(meadowAtlas).not.toBe(chroniclesPixelTexture('terrafield'));
