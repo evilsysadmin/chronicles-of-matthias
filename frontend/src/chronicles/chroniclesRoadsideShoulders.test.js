@@ -264,6 +264,16 @@ describe('Banner Road organic grass/earth shoulders', () => {
       if (i % 2 === 0) {
         const oldMoss = new THREE.Color(aprons[(i + 1) % aprons.length]).toArray();
         expect(distance(at(start + 9), tip) / distance(oldMoss, tip)).toBeCloseTo(0.65, 5);
+        // Keep the original corner and soften the other two differently.
+        const palette = ['#637e44', '#78884e', '#50693b', '#829461', '#857754', '#706747'];
+        const patchShade = new THREE.Color(palette[[0, 4, 2, 1, 5, 3][i % 6]]).toArray();
+        const base = at(start + 9);
+        const expectedContact = base.map((v, j) => v * 0.82 + patchShade[j] * 0.18);
+        for (let j = 0; j < 3; j++) {
+          expect(at(start + 10)[j]).toBeCloseTo(expectedContact[j], 6);
+          expect(at(start + 11)[j]).toBeCloseTo(base[j] * 0.65 + tip[j] * 0.35, 6);
+        }
+        expect(distance(at(start + 11), tip) / distance(base, tip)).toBeCloseTo(0.65, 5);
       }
       // Preserve solid contact and fade only the flat polygon edges.
       const cover = 0.5 + 0.5 * Math.sin(i * 1.73 + 0.8);

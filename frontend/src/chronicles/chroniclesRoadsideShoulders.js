@@ -179,9 +179,14 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
       // Keep isolated moss flecks subordinate to the larger verge.
       // Reuse the local coverage field, fading their two outer vertices.
       const mossCoverage = 0.72 + 0.28 * cover;
+      // Preserve the existing fleck at its roadward corner, give the
+      // denser contact vertex a touch of green and fade the other tip
+      // toward the adjacent tread. No additional vertices or texture.
+      const mossContact = moss.clone().lerp(shade, 0.18);
+      const mossTip = moss.clone().lerp(tread[i % tread.length], 0.35);
       add([x - width * 0.40, 0.087, -0.038],
         [x + width * 0.26, 0.087, 0.004],
-        [x - width * 0.13, 0.087, -0.006], moss, moss, moss,
+        [x - width * 0.13, 0.087, -0.006], moss, mossContact, mossTip,
         [0.45 * mossCoverage, 0.65 * mossCoverage, 0.45 * mossCoverage]);
     }
     if (i % 2 === 1) {
