@@ -266,14 +266,17 @@ describe('Banner Road organic grass/earth shoulders', () => {
         expect(distance(at(start + 9), tip) / distance(oldMoss, tip)).toBeCloseTo(0.65, 5);
       }
       // Preserve solid contact and fade only the flat polygon edges.
-      expect(colors.getW(start)).toBeCloseTo(0.85);
+      const cover = 0.5 + 0.5 * Math.sin(i * 1.73 + 0.8);
+      const contact = 0.69 + 0.16 * cover;
+      const fringe = 0.58 + 0.20 * cover;
+      expect(colors.getW(start)).toBeCloseTo(contact, 6);
       expect(colors.getW(start + 1)).toBe(0);
-      expect(colors.getW(start + 2)).toBeCloseTo(0.85);
-      expect(colors.getW(start + 3)).toBeCloseTo(0.85);
+      expect(colors.getW(start + 2)).toBeCloseTo(contact, 6);
+      expect(colors.getW(start + 3)).toBeCloseTo(contact, 6);
       expect(colors.getW(start + 4)).toBe(0);
       expect(colors.getW(start + 5)).toBe(0);
-      expect(colors.getW(start + 6)).toBeCloseTo(0.78);
-      expect(colors.getW(start + 7)).toBeCloseTo(0.78);
+      expect(colors.getW(start + 6)).toBeCloseTo(fringe, 6);
+      expect(colors.getW(start + 7)).toBeCloseTo(fringe, 6);
       expect(colors.getW(start + 8)).toBe(0);
       if (i % 2) expect(colors.getW(start + 11)).toBe(1);
     }
@@ -283,6 +286,32 @@ describe('Banner Road organic grass/earth shoulders', () => {
       expect(value).toBeLessThanOrEqual(1);
     }
     geometry.dispose();
+  });
+
+  it.each([true, false])('varies contact opacity while keeping shared edges seamless (coarse=%s)', coarsePointer => {
+    const geometry = chroniclesRoadsideShoulderGeometry({ coarsePointer });
+    const copy = chroniclesRoadsideShoulderGeometry({ coarsePointer });
+    const colors = geometry.getAttribute('color');
+    const contacts = [], fringes = [];
+    for (let i = 0; i < (coarsePointer ? 4 : 8); i++) {
+      const start = i * 12;
+      const a = colors.getW(start), f = colors.getW(start + 6);
+      contacts.push(a);
+      fringes.push(f);
+      expect(a).toBeGreaterThanOrEqual(0.69 - 1e-6);
+      expect(a).toBeLessThanOrEqual(0.85 + 1e-6);
+      expect(f).toBeGreaterThanOrEqual(0.58 - 1e-6);
+      expect(f).toBeLessThanOrEqual(0.78 + 1e-6);
+      expect(colors.getW(start + 3)).toBe(a);
+      expect(colors.getW(start + 2)).toBe(a);
+      expect(colors.getW(start + 7)).toBe(f);
+      expect(colors.getW(start + 8)).toBe(0);
+    }
+    expect(Math.max(...contacts) - Math.min(...contacts)).toBeGreaterThan(0.10);
+    expect(Math.max(...fringes) - Math.min(...fringes)).toBeGreaterThan(0.13);
+    expect(colors.array).toEqual(copy.getAttribute('color').array);
+    geometry.dispose();
+    copy.dispose();
   });
 
   it.each([true, false])('uses diverse meadow and soil pigments along the verge (coarse=%s)', coarsePointer => {

@@ -146,8 +146,14 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
     const outer = shade.clone().lerp(loam, 0.12);
     // Feather the outer edge into the actual terrain atlas; identical
     // shared vertex alpha avoids a visible diagonal across the quad.
-    add(a, c, b, inner, outer, inner, [0.85, 0, 0.85]);
-    add(a, d, c, inner, outer, outer, [0.85, 0, 0]);
+    // Vary opacity as well as silhouette, so identical-strength patches
+    // do not stamp a repeated fringe. Keep the two shared edge vertices
+    // identical, and preserve the original maximum contact opacity.
+    const cover = 0.5 + 0.5 * Math.sin(i * 1.73 + 0.8);
+    const contactAlpha = 0.69 + 0.16 * cover;
+    const fringeAlpha = 0.58 + 0.20 * cover;
+    add(a, c, b, inner, outer, inner, [contactAlpha, 0, contactAlpha]);
+    add(a, d, c, inner, outer, outer, [contactAlpha, 0, 0]);
 
     // The old groundcover stopped below the raised road top, leaving an
     // almost perfectly straight dirt outline. Lay short, narrow tongues
@@ -164,7 +170,7 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
     add([x - width * 0.64, 0.085, 0.08],
       [x + width * 0.58, 0.085, 0.055],
       [tipX, 0.085, -intrusion], fringe, fringe, tread[i % tread.length],
-      [0.78, 0.78, 0]);
+      [fringeAlpha, fringeAlpha, 0]);
 
     if (i % 2 === 0) {
       // A second much smaller sliver breaks up each earthy margin.
