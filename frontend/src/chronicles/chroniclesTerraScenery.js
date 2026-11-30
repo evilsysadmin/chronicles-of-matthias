@@ -3273,6 +3273,13 @@ const SET_PIECES = {
 // Coherent leaf-litter patches retain the existing shade/clearing palette
 // distinction, but nearby roots share a dominant pigment. A small seeded
 // residual prevents neighboring details from becoming identical.
+// Interpolate the existing ordered palette in linear RGB, not hard bins.
+export function chroniclesBannerLitterTint(palette, pigment, target = new THREE.Color()) {
+  const level = THREE.MathUtils.clamp(pigment, 0, 1) * (palette.length - 1);
+  const lower = Math.floor(level);
+  return target.copy(palette[lower]).lerp(palette[Math.min(lower + 1, palette.length - 1)], level - lower);
+}
+
 export function chroniclesBannerLitterPigment(x, y, seed) {
   const habitat = 0.5 + 0.32 * Math.sin(x * 0.38 + y * 0.27)
     + 0.18 * Math.cos(y * 0.42 - x * 0.19);
@@ -3646,6 +3653,7 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
         .map(hex => new THREE.Color(hex));
       const clearing = ['#d7c6a0', '#cdd6b0', '#e2d9b9', '#e0dec3']
         .map(hex => new THREE.Color(hex));
+      const tint = new THREE.Color();
       matrices.forEach((matrix, index) => {
         const e = matrix.elements;
         const x = Math.round(e[12] / CELL) + center.x;
@@ -3656,8 +3664,7 @@ export function buildTerraScenery({ grid = [], center, biome, mapId = null, scen
         const seed = noise(Math.round(e[12] * 7), Math.round(e[14] * 7), 541);
         const pigment = chroniclesBannerLitterPigment(
           e[12] / CELL + center.x, e[14] / CELL + center.y, seed);
-        mesh.setColorAt(index, palette[Math.min(palette.length - 1,
-          Math.floor(pigment * palette.length))]);
+        mesh.setColorAt(index, chroniclesBannerLitterTint(palette, pigment, tint));
       });
       mesh.instanceColor.needsUpdate = true;
     }
