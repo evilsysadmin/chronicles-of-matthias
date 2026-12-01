@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { chroniclesGridExplorationStep } from './chroniclesGridExplorationStep.js';
-import { chroniclesEnemyCanAttackParty } from '../chroniclesOfMatthiasTurns.js';
+import { chroniclesActiveEnemies } from '../chroniclesOfMatthias.js';
+import { chroniclesEnemyCanAttackParty, chroniclesEnemyAttackReach, chroniclesResolveEnemyActor } from '../chroniclesOfMatthiasTurns.js';
 
 vi.mock('../chroniclesOfMatthias.js', () => ({
   chroniclesReduce: vi.fn((state, action) => action === 'forward'
@@ -19,6 +20,7 @@ vi.mock('../chroniclesOfMatthias.js', () => ({
 vi.mock('../chroniclesOfMatthiasTurns.js', () => ({
   chroniclesEnemyCanAttackParty: vi.fn(() => false),
   chroniclesEnemyAttackReach: vi.fn(() => 1),
+  chroniclesResolveEnemyActor: vi.fn(state => state),
   chroniclesRememberEnemySight: vi.fn((state, enemy) => ({
     ...state,
     enemyAwareness: {
@@ -62,6 +64,23 @@ describe('one party tile, one enemy move', () => {
     expect(next.explorationEnemySteps).toBe(1);
     expect(before.enemyTurnEvents).toBe(previousEvents);
     expect(chroniclesGridExplorationStep(before, 'rejected').enemyTurnEvents).toBe(previousEvents);
+  });
+  it('does not duplicate a ranged event when a later actor resolver returns its input', () => {
+    const shot = { type: 'attack', enemyId: 'archer-a' };
+    chroniclesActiveEnemies.mockReturnValueOnce([{ id: 'archer-a' }, { id: 'archer-b' }]);
+    // Two checks for the contact scan, then one per ranged actor.
+    chroniclesEnemyCanAttackParty.mockReturnValueOnce(true).mockReturnValueOnce(true)
+      .mockReturnValueOnce(true).mockReturnValueOnce(true);
+    chroniclesEnemyAttackReach.mockReturnValueOnce(3).mockReturnValueOnce(3)
+      .mockReturnValueOnce(3).mockReturnValueOnce(3);
+    chroniclesResolveEnemyActor.mockImplementationOnce(input => ({
+      ...input, enemyTurnEvents: [shot], turnPhase: 'enemy',
+    })).mockImplementationOnce(input => input);
+    const next = chroniclesGridExplorationStep({ ...state, combatRules: 'mm3' }, 'forward');
+    expect(next.enemyTurnEvents).toEqual([shot]);
+    expect(next.enemyPositions).toEqual(state.enemyPositions);
+    expect(next.turnPhase).toBe('party');
+    expect(next.explorationEnemySteps).toBe(1);
   });
   it('does not move destination enemies during an authored area transition', () => {
     const before = { ...state, mapId: 'swordhaven-square' };
