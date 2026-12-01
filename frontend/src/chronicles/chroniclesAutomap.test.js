@@ -144,6 +144,20 @@ describe('Chronicles automap learns only what the company touches (MM3)', () => 
     expect(revealed.has('3:1')).toBe(false);
   });
 
+  it('never records invalid party positions or lets malformed keys suppress real wall discovery', () => {
+    const ledger = { m: ['1:1', '1:s:0'] };
+    for (const [x, y] of [[null, 1], ['', 1], ['1', 1], [-1, 0],
+      [99, 1], [1, 99], [1.5, 1], [NaN, 1]]) {
+      const state = { mapId: 'm', x, y };
+      expect(chroniclesAutomapTouchedCells(map, state).size).toBe(0);
+      expect(chroniclesAutomapMarkSeen(ledger, map, state)).toBe(ledger);
+    }
+    const seen = chroniclesAutomapMarkSeen(ledger, map, { mapId: 'm', x: 1, y: 1 });
+    expect(seen.m).toContain('1:0:s');
+    expect(chroniclesAutomapRevealedCells(map, seen.m).has('1:0')).toBe(true);
+    expect(ledger.m).toEqual(['1:1', '1:s:0']);
+  });
+
   it('touches nothing outside the grid', () => {
     expect(chroniclesAutomapTouchedCells(map, { x: 0, y: 0 }).has('-1:-1')).toBe(false);
     expect(chroniclesAutomapTouchedCells(map, { x: 99, y: 0 }).size).toBe(0);
