@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ChroniclesWorldInfo from './ChroniclesWorldInfo.jsx';
 import { chroniclesWorldCalendar } from '../chronicles/chroniclesWorldTime.js';
 import { chroniclesRegionalWeather } from '../chronicles/chroniclesRegionalWeather.js';
+import { chroniclesFatigueStatus, CHRONICLES_FATIGUE_THRESHOLD_MINUTES } from '../chronicles/chroniclesFatigue.js';
 
 const render = (minutes) => renderToStaticMarkup(createElement(ChroniclesWorldInfo, {
   calendar: chroniclesWorldCalendar(minutes), onClose: () => {},
@@ -81,6 +82,28 @@ describe('MM3 information folio', () => {
       fatigue: { tired: false, awakeMinutes: 131 }, onClose: () => {},
     }));
     expect(longerWait).toContain('2 h 11 min sin dormir');
+  });
+
+  it.each([
+    [121, null], [120, '2 h'], [61, '1 h 1 min'], [1, '0 h 1 min'], [0, null],
+  ])('warns only within two Terra hours of fatigue (%s minutes remaining)', (remaining, label) => {
+    const state = {
+      combatRules: 'mm3', lastRestWorldMinutes: 480,
+      worldMinutes: 480 + CHRONICLES_FATIGUE_THRESHOLD_MINUTES - remaining,
+    };
+    const html = renderToStaticMarkup(createElement(ChroniclesWorldInfo, {
+      calendar: chroniclesWorldCalendar(state.worldMinutes),
+      fatigue: chroniclesFatigueStatus(state), onClose: () => {},
+    }));
+    if (label) {
+      expect(html).toContain('data-chronicles-fatigue-warning');
+      expect(html).toContain('Fatiga en ' + label + '.');
+      expect(html).not.toContain('Fatiga activa');
+    } else {
+      expect(html).not.toContain('data-chronicles-fatigue-warning');
+      expect(html).not.toContain('Fatiga en ');
+    }
+    if (!remaining) expect(html).toContain('Fatiga activa');
   });
 
   it('renders nothing while closed', () => {
