@@ -21,10 +21,13 @@ export function chroniclesAutomapFullViewport(map) {
 }
 
 function parseCellKey(key) {
-  const [rawX, rawY] = String(key || '').split(':');
+  // Match the persisted ledger format exactly: an empty coordinate must
+  // not coerce to zero, and an unknown suffix must not reveal a tile.
+  if (typeof key !== 'string' || !/^-?\d+:-?\d+(:s)?$/.test(key)) return null;
+  const [rawX, rawY] = key.split(':');
   const x = Number(rawX);
   const y = Number(rawY);
-  return Number.isInteger(x) && Number.isInteger(y) ? { x, y } : null;
+  return Number.isSafeInteger(x) && Number.isSafeInteger(y) ? { x, y } : null;
 }
 
 export function chroniclesAutomapMarkVisited(visitedByMap, state) {
@@ -166,8 +169,7 @@ function normalizeVisitedLedger(value) {
       if (typeof mapId !== 'string' || !mapId || !Array.isArray(cells)) return [];
       const normalized = [...new Set(
         cells
-          .filter((cell) => /^-?\d+:-?\d+(:s)?$/.test(String(cell)))
-          .map(String),
+          .filter((cell) => parseCellKey(cell) !== null),
       )].slice(0, 4096);
       return normalized.length ? [[mapId, normalized]] : [];
     }),

@@ -65,6 +65,15 @@ describe('Chronicles automap', () => {
     expect(revealed.has('0:0')).toBe(false);
   });
 
+  it('ignores malformed exploration keys in memory and persisted ledgers', () => {
+    const map = { grid: ['#####', '#...#', '#...#', '#####'] };
+    const cells = ['2:1', '3:2:s', '1:', ':1', '1:2:unknown',
+      ' 2:2', '1e0:1', '1:1:s:extra', ['1:1'], '9007199254740992:1'];
+    expect([...chroniclesAutomapRevealedCells(map, cells)]).toEqual(['2:1', '3:2']);
+    saveChroniclesAutomapVisited(runId, { crypt: cells });
+    expect(loadChroniclesAutomapVisited(runId)).toEqual({ crypt: ['2:1', '3:2:s'] });
+  });
+
   it('survives reload through safe session storage without touching the run checkpoint', () => {
     const visited = {
       crypt: ['1:1', '1:2', '1:2'],
