@@ -38,8 +38,11 @@ export function chroniclesAdvanceExplorationEnemies(before, after) {
     // move after a shot. Blocked rays never produce shots.
     if (current.combatRules === 'mm3' && chroniclesEnemyAttackReach(enemy) > 1
       && chroniclesEnemyCanAttackParty(current, enemy)) {
+      // The resolver may return its input unchanged (e.g. a stale actor
+      // is no longer active). Do not count the previous actor's events
+      // again as if they were produced by this one.
       const acted = chroniclesResolveEnemyActor(current, enemy.id);
-      const events = acted.enemyTurnEvents || [];
+      const events = acted === current ? [] : (acted.enemyTurnEvents || []);
       if (events.some((event) => event.type === 'attack')) {
         shots.push(...events);
         current = { ...acted, turnPhase: 'party', enemyTurnEvents: [...shots] };
