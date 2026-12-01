@@ -279,7 +279,8 @@ export default function ChroniclesAutomap({
           <span><i className="is-party" aria-hidden="true">▲</i> grupo</span>
           <span><i className="is-exit" aria-hidden="true">↗</i> salida · ↓ mazmorra</span>
           <span className="chronicles-automap__legend-guild"><i aria-hidden="true">G</i> gremio</span>
-          <span>F forja · A armaduras · P posada · C comercio · T templo · H ayuntamiento</span>
+          <span>F forja · A armaduras · P posada · C comercio / guardia · T templo · H ayuntamiento</span>
+          <span>+ sanador · ! encargo</span>
           <span><i className="is-target" aria-hidden="true">★</i> rumbo al objetivo{target && routeLabel && <> · salida: <b className="chronicles-automap__route-label" title={routeLabel}>{routeLabel}</b></>} · ◆ tesoro disponible · Solo lugares descubiertos · {onOpenSheet && <><kbd>1–4</kbd> fichas · </>}<kbd>M</kbd> cerrar</span>
         </footer>
       </section>
