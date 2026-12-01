@@ -19,6 +19,9 @@ export function chroniclesAdvanceExplorationEnemies(before, after) {
   const progressed = {
     ...after,
     explorationEnemySteps: Math.max(0, Math.floor(Number(after.explorationEnemySteps) || 0)) + 1,
+    // These are events from this exploration tick only, including the
+    // early return when melee contact hands control to initiative.
+    enemyTurnEvents: [],
   };
   const enemies = chroniclesActiveEnemies(progressed);
   // MM3 melee contact belongs to initiative: no free swing or retreat.
@@ -26,7 +29,7 @@ export function chroniclesAdvanceExplorationEnemies(before, after) {
   if (enemies.some((enemy) => chroniclesEnemyCanAttackParty(progressed, enemy)
     && (progressed.combatRules !== 'mm3' || chroniclesEnemyAttackReach(enemy) === 1))) return progressed;
 
-  let current = { ...progressed, enemyTurnEvents: [] };
+  let current = progressed;
   const shots = [];
   for (const enemy of enemies) {
     if (current.phase !== 'explore') break;
