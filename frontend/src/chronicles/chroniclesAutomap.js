@@ -31,7 +31,8 @@ function parseCellKey(key) {
 }
 
 export function chroniclesAutomapMarkVisited(visitedByMap, state) {
-  if (!state?.mapId || !Number.isInteger(state.x) || !Number.isInteger(state.y)) {
+  if (!state?.mapId || !Number.isSafeInteger(state.x) || !Number.isSafeInteger(state.y)
+    || state.x < 0 || state.y < 0) {
     return visitedByMap || {};
   }
 
@@ -54,11 +55,14 @@ export function chroniclesAutomapMarkVisited(visitedByMap, state) {
 const SEEN_SUFFIX = ':s';
 
 export function chroniclesAutomapMarkSeen(visitedByMap, map, state) {
+  const touched = chroniclesAutomapTouchedCells(map, state);
+  // A transient invalid party position must not add imaginary footsteps.
+  if (map?.grid && !touched.size) return visitedByMap || {};
   const marked = chroniclesAutomapMarkVisited(visitedByMap, state);
   if (!map?.grid || !state?.mapId) return marked;
   const visited = Array.isArray(marked[state.mapId]) ? marked[state.mapId] : [];
-  const known = new Set(visited.map((key) => String(key).replace(SEEN_SUFFIX, '')));
-  const seen = [...chroniclesAutomapTouchedCells(map, state)]
+  const known = chroniclesAutomapRevealedCells(map, visited);
+  const seen = [...touched]
     .filter((key) => !known.has(key))
     .map((key) => `${key}${SEEN_SUFFIX}`);
   if (!seen.length) return marked;
@@ -89,9 +93,9 @@ export function chroniclesAutomapTouchedCells(map, state) {
   const touched = new Set();
   const width = Number(map?.grid?.[0]?.length || 0);
   const height = Number(map?.grid?.length || 0);
-  const x = Number(state?.x);
-  const y = Number(state?.y);
-  if (!width || !height || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height) {
+  const x = state?.x;
+  const y = state?.y;
+  if (!width || !height || !Number.isSafeInteger(x) || !Number.isSafeInteger(y) || x < 0 || y < 0 || x >= width || y >= height) {
     return touched;
   }
   touched.add(chroniclesAutomapCellKey(x, y));
