@@ -24,6 +24,10 @@ describe('MM3 map symbol legends', () => {
     expect(html).toContain('>G</i> gremio');
     expect(html).toContain('★</i> rumbo al objetivo');
     expect(html).toContain('Solo lugares descubiertos');
+    // Match all three previously unexplained authored POI categories.
+    expect(html).toContain('C comercio / guardia');
+    expect(html).toContain('+ sanador');
+    expect(html).toContain('! encargo');
   });
 
   it('uses only the real next exit clue for the objective star, never an invented guild destination', () => {
