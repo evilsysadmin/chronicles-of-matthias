@@ -1,4 +1,5 @@
 import { chroniclesWorldMinutes } from './chroniclesWorldTime.js';
+import { chroniclesLastRestWorldMinutes } from './chroniclesFatigue.js';
 
 // Every real minute of active exploration advances Terra by two minutes,
 // including when the party stands still. This preserves the previous 2:1
@@ -13,7 +14,13 @@ export function chroniclesAdvanceAmbientWorldTime(state, map, minutes = CHRONICL
       || !Number.isSafeInteger(minutes) || minutes <= 0) return state;
   const elapsed = chroniclesWorldMinutes(state.worldMinutes);
   const next = Math.min(Number.MAX_SAFE_INTEGER, elapsed + minutes);
-  return next === elapsed ? state : { ...state, worldMinutes: next };
+  // Repair a missing/invalid legacy rest receipt at the pre-tick time,
+  // not after advancing. Otherwise each stationary tick resets the
+  // effective baseline and waking fatigue never accumulates.
+  return next === elapsed ? state : {
+    ...state, worldMinutes: next,
+    lastRestWorldMinutes: chroniclesLastRestWorldMinutes(state),
+  };
 }
 
 // A ref-owned accumulator: fractions survive moves, pauses and region changes.
