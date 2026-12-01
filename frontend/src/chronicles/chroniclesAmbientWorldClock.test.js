@@ -164,6 +164,21 @@ describe('Terra ambient clock: one active real minute earns two Terra minutes', 
     close();
   });
 
+  it.each([undefined, null, -1, '480', 999999])(
+    'establishes a stable rest baseline for a legacy or invalid receipt (%s)', lastRestWorldMinutes => {
+      const legacy = { ...start(), lastRestWorldMinutes };
+      const first = chroniclesAdvanceAmbientWorldTime(legacy, town, 2);
+      expect(first.lastRestWorldMinutes).toBe(legacy.worldMinutes);
+      expect(chroniclesFatigueStatus(first).awakeMinutes).toBe(2);
+      const later = chroniclesAdvanceAmbientWorldTime(first, town, 958);
+      expect(later.lastRestWorldMinutes).toBe(legacy.worldMinutes);
+      expect(chroniclesFatigueStatus(later)).toMatchObject({
+        tired: true, awakeMinutes: 960, attackPenalty: 1,
+      });
+      expect(legacy.lastRestWorldMinutes).toBe(lastRestWorldMinutes);
+    },
+  );
+
   it('also accrues time when standing still in a dungeon, without triggering a turn', () => {
     const clock = fakeTime();
     let state = createChroniclesState('swordhaven-sewers', null, { rules: 'mm3' });
