@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { chroniclesWorldInfoShortcut } from '../chronicles/chroniclesKeyboardBindings.js';
+import { CHRONICLES_FATIGUE_THRESHOLD_MINUTES } from '../chronicles/chroniclesFatigue.js';
 
 // The real saved Terra calendar is read-only here. Opening the folio never
 // changes world time, spends a turn or triggers a synthetic weather forecast.
@@ -15,6 +16,10 @@ export default function ChroniclesWorldInfo({ calendar, weather = null, fatigue 
   }, [calendar !== null]);
 
   if (!calendar) return null;
+  const minutesUntilFatigue = CHRONICLES_FATIGUE_THRESHOLD_MINUTES - fatigue?.awakeMinutes;
+  const warnFatigue = fatigue && !fatigue.tired
+    && Number.isSafeInteger(minutesUntilFatigue)
+    && minutesUntilFatigue > 0 && minutesUntilFatigue <= 120;
   const phase = {
     dawn: { label: 'Amanecer', glyph: '☼' },
     day: { label: 'Día', glyph: '☀' },
@@ -72,6 +77,9 @@ export default function ChroniclesWorldInfo({ calendar, weather = null, fatigue 
             </div>
             <span className="chronicles-world-info__fatigue-duration">{Math.floor(fatigue.awakeMinutes / 60)} h{fatigue.awakeMinutes % 60 ? ` ${fatigue.awakeMinutes % 60} min` : ''} sin dormir</span>
             {fatigue.tired && <small>Fatiga activa: −1 acierto y CA · −2 iniciativa. Descansa ocho horas.</small>}
+            {warnFatigue && <small data-chronicles-fatigue-warning>
+              Fatiga en {Math.floor(minutesUntilFatigue / 60)} h{minutesUntilFatigue % 60 ? ` ${minutesUntilFatigue % 60} min` : ''}. Busca un lugar seguro para descansar.
+            </small>}
           </div>}
           <dl className="chronicles-world-info__calendar" aria-label="Calendario de Terra">
             <div><dt>Día</dt><dd>{calendar.dayOfYear}</dd></div>
