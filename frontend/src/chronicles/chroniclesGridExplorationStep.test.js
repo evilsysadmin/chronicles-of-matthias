@@ -78,6 +78,7 @@ describe('one party tile, one enemy move', () => {
     })).mockImplementationOnce(input => input);
     const next = chroniclesGridExplorationStep({ ...state, combatRules: 'mm3' }, 'forward');
     expect(next.enemyTurnEvents).toEqual([shot]);
+    expect(next.enemyPositions).toEqual(state.enemyPositions);
     expect(next.turnPhase).toBe('party');
     expect(next.explorationEnemySteps).toBe(1);
   });
