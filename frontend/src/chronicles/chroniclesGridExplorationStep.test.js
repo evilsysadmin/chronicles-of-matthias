@@ -18,6 +18,7 @@ vi.mock('../chroniclesOfMatthias.js', () => ({
 }));
 vi.mock('../chroniclesOfMatthiasTurns.js', () => ({
   chroniclesEnemyCanAttackParty: vi.fn(() => false),
+  chroniclesEnemyAttackReach: vi.fn(() => 1),
   chroniclesRememberEnemySight: vi.fn((state, enemy) => ({
     ...state,
     enemyAwareness: {
@@ -50,6 +51,17 @@ describe('one party tile, one enemy move', () => {
     expect(next.x).toBe(2);
     expect(next.enemyPositions).toEqual(state.enemyPositions);
     expect(next.explorationEnemySteps).toBe(1);
+  });
+  it('does not replay the preceding enemy shot when MM3 melee contact preempts movement', () => {
+    const previousEvents = [{ type: 'attack', enemyId: 'archer' }];
+    const before = { ...state, combatRules: 'mm3', enemyTurnEvents: previousEvents };
+    chroniclesEnemyCanAttackParty.mockReturnValueOnce(true);
+    const next = chroniclesGridExplorationStep(before, 'forward');
+    expect(next.enemyTurnEvents).toEqual([]);
+    expect(next.enemyPositions).toEqual(before.enemyPositions);
+    expect(next.explorationEnemySteps).toBe(1);
+    expect(before.enemyTurnEvents).toBe(previousEvents);
+    expect(chroniclesGridExplorationStep(before, 'rejected').enemyTurnEvents).toBe(previousEvents);
   });
   it('does not move destination enemies during an authored area transition', () => {
     const before = { ...state, mapId: 'swordhaven-square' };
