@@ -1615,6 +1615,7 @@ describe('Terra scenery', () => {
     const p = geometry.getAttribute('position'), c = geometry.getAttribute('color');
     const v = (attr, i) => new THREE.Vector3().fromBufferAttribute(attr, i);
     const count = coarsePointer ? 4 : 7;
+    const normals = geometry.getAttribute('normal');
     let offset = 0;
     for (let i = 0; i < count; i++) {
       const root = v(p, offset), right = v(p, offset + 1), left = v(p, offset + 2);
@@ -1624,6 +1625,15 @@ describe('Terra scenery', () => {
       expect(v(p, offset + 4)).toEqual(right);
       expect(v(c, offset + 3)).toEqual(v(c, offset + 2));
       expect(v(c, offset + 4)).toEqual(v(c, offset + 1));
+      const lower = new THREE.Triangle(root, right, left).getNormal(new THREE.Vector3());
+      const upper = new THREE.Triangle(left, right, tip).getNormal(new THREE.Vector3());
+      const expectedNormal = lower.clone().add(upper).normalize();
+      for (const j of [1, 2, 3, 4]) {
+        expect(v(normals, offset + j).distanceTo(expectedNormal)).toBeLessThan(1e-5);
+        expect(v(normals, offset + j).length()).toBeCloseTo(1, 6);
+      }
+      expect(v(normals, offset).distanceTo(lower)).toBeLessThan(1e-5);
+      expect(v(normals, offset + 5).distanceTo(upper)).toBeLessThan(1e-5);
       expect(right.distanceTo(left)).toBeCloseTo(2 * (0.09 + (i % 3) * 0.025) * (0.42 + (i % 3) * 0.05), 6);
       expect(right.distanceTo(left)).toBeLessThan(2 * (0.09 + (i % 3) * 0.025) * 0.65);
       expect(left.y).toBeCloseTo(tip.y * (0.54 + (i % 3) * 0.04), 6);
