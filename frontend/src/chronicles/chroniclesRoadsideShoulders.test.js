@@ -39,16 +39,29 @@ describe('Banner Road organic grass/earth shoulders', () => {
     const matrix = new THREE.Matrix4(), actual = new THREE.Color();
     const fresh = new THREE.Color('#dce9d3'), dry = new THREE.Color('#f3e5cb');
     const hexes = new Set();
+    const scale = new THREE.Vector3();
+    const freshDepths = [], dryDepths = [];
+    expect(desktop.instanceMatrix.array).toEqual(mobile.instanceMatrix.array);
     for (let i = 0; i < desktop.count; i++) {
       desktop.getMatrixAt(i, matrix);
       desktop.getColorAt(i, actual);
-      const expected = fresh.clone().lerp(dry, habitat(matrix.elements[12], matrix.elements[14]));
+      const dryness = habitat(matrix.elements[12], matrix.elements[14]);
+      scale.setFromMatrixScale(matrix);
+      const baseDepth = 0.80 + 0.34 * 0.75 * (1 - dryness);
+      expect(scale.z).toBeGreaterThanOrEqual(baseDepth - 1e-6);
+      expect(scale.z).toBeLessThanOrEqual(baseDepth + 0.34 * 0.25 + 1e-6);
+      if (dryness < 0.30) freshDepths.push(scale.z);
+      if (dryness > 0.70) dryDepths.push(scale.z);
+      const expected = fresh.clone().lerp(dry, dryness);
       expect(actual.r).toBeCloseTo(expected.r, 6);
       expect(actual.g).toBeCloseTo(expected.g, 6);
       expect(actual.b).toBeCloseTo(expected.b, 6);
       hexes.add(actual.getHex());
     }
     expect(hexes.size).toBeGreaterThan(8);
+    expect(freshDepths.length).toBeGreaterThan(0);
+    expect(dryDepths.length).toBeGreaterThan(0);
+    expect(Math.min(...freshDepths)).toBeGreaterThan(Math.max(...dryDepths));
   });
 
   it('dresses only outer paved edges and never creates a wall or collider', () => {
