@@ -1004,6 +1004,22 @@ export function chroniclesMeadowSedgeGeometry({ coarsePointer = false } = {}) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
+  // Smooth the joined shoulders, not the roots, tips or separate seedheads.
+  // Both triangles share the same two edge vertices; identical unit normals
+  // avoid a harsh lighting crease across an otherwise continuous leaf.
+  const normals = geometry.getAttribute('normal');
+  const lower = new THREE.Vector3(), upper = new THREE.Vector3();
+  const joint = new THREE.Vector3();
+  let offset = 0;
+  for (let i = 0; i < (coarsePointer ? 4 : 7); i += 1) {
+    lower.fromBufferAttribute(normals, offset);
+    upper.fromBufferAttribute(normals, offset + 5);
+    joint.copy(lower).add(upper).normalize();
+    for (const j of [1, 2, 3, 4]) {
+      normals.setXYZ(offset + j, joint.x, joint.y, joint.z);
+    }
+    offset += 6 + (!coarsePointer && i % 3 === 1 ? 3 : 0);
+  }
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
