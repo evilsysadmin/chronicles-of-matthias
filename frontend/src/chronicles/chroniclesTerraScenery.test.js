@@ -1846,7 +1846,7 @@ describe('Terra scenery', () => {
       expect(Math.abs(wz - (y - center.y) * 4)).toBeLessThan(0.71);
       if (tile === '.') {
         expect(excluded.has(x + ',' + y)).toBe(false);
-        expect(matrix.elements[5]).toBeLessThan(0.94);
+        expect(matrix.elements[5]).toBeLessThan(1.09);
       } else {
         expect([[1, 0], [-1, 0], [0, 1], [0, -1]]
           .some(([dx, dy]) => map.grid[y + dy]?.[x + dx] === '.')).toBe(true);
@@ -2510,6 +2510,7 @@ describe('Terra scenery', () => {
     const protectedCells = new Set(keepClear.map(({ x, y }) => x + ',' + y));
     const found = new Set();
     let foregroundDrifts = 0;
+    const foregroundHeights = [];
     for (let i = 0; i < bushes.count; i += 1) {
       bushes.getMatrixAt(i, matrix);
       repeat.getMatrixAt(i, twin);
@@ -2533,12 +2534,14 @@ describe('Terra scenery', () => {
       expect(scale.z).toBeGreaterThan(0.70);
       expect(scale.z).toBeLessThan(0.96);
       expect(scale.y).toBeGreaterThan(0.60);
-      expect(scale.y).toBeLessThan(0.81);
+      expect(scale.y).toBeLessThan(1.09);
+      foregroundHeights.push(scale.y);
     }
     // Formerly only 4 touch / 5 desktop shrubs along 12 visible cells:
     // keep several genuine gaps, but join the meadow into broken low drifts.
     expect(found.size).toBeGreaterThanOrEqual(coarsePointer ? 6 : 7);
     expect(foregroundDrifts).toBeGreaterThanOrEqual(found.size);
+    expect(Math.max(...foregroundHeights)).toBeGreaterThan(0.81);
   });
 
   it('gives Banner Road trees and bushes varied deterministic foliage while leaving roads clear', () => {
