@@ -103,6 +103,11 @@ try {
             'C3 approach needs real low ground vegetation');
           // Reuse the canonical live scene/context. The noon screenshot
           // already exists; only three additional captures per viewport.
+          // #1745 Chromium baseline: at most 27 mobile / 36 desktop
+          // draw calls in all four solar phases and all cardinal views.
+          // Keep headroom for meaningful art improvements, but catch
+          // runaway batches well before the generic 160-call ceiling.
+          const c3DrawBudget = coarse ? 48 : 64;
           const audit = {};
           for (const phase of ['noon', 'dawn', 'dusk', 'night']) {
             const frame = await page.evaluate(phase => window.chroniclesSmokeSolarFrame(phase), phase);
@@ -117,7 +122,8 @@ try {
             assert.ok(Math.abs(frame.pitch) < 0.00001);
             assert.ok(frame.palette > 20 && frame.meanLuma > 4 && frame.groundLuma > 3,
               phase + ' must render a legible, nonblank scene');
-            assert.ok(frame.drawCalls > 0 && frame.drawCalls < 160);
+            assert.ok(frame.drawCalls > 0 && frame.drawCalls <= c3DrawBudget,
+              phase + ' C3 draw-call budget exceeded: ' + frame.drawCalls);
             if (phase !== 'noon') assert.ok(frame.changedFraction > 0.02,
               phase + ' must visibly differ from noon');
           }
@@ -125,6 +131,10 @@ try {
           assert.ok(audit.noon.daylight > audit.dusk.daylight);
           assert.equal(audit.night.daylight, 0);
           assert.ok(audit.night.meanLuma < audit.noon.meanLuma);
+          // #1745 measured night ground luma 21.50 / 21.24. Guard
+          // against near-black terrain while retaining a generous margin.
+          assert.ok(audit.night.meanLuma >= 20 && audit.night.groundLuma >= 10,
+            'C3 night terrain must remain readable: ' + JSON.stringify(audit.night));
           const restored = await page.evaluate(() => window.chroniclesSmokeSolarFrame('noon'));
           assert.ok(Math.abs(restored.meanLuma - audit.noon.meanLuma) < 0.1,
             'Restoring the same world minute must restore the rendered lighting');
@@ -160,7 +170,8 @@ try {
           assert.equal(spawn.yaw, 0);
           assert.equal(spawn.pitch, 0);
           assert.equal(spawn.eyeHeight, 1.62);
-          assert.ok(spawn.drawCalls > 0 && spawn.drawCalls < 160);
+          assert.ok(spawn.drawCalls > 0 && spawn.drawCalls <= c3DrawBudget,
+            'C3 spawn draw-call budget exceeded: ' + spawn.drawCalls);
           assert.ok(spawn.restoredChangedFraction < 0.001, 'Spawn audit must restore the original framebuffer');
           assert.ok((await stat(spawnFile)).size > 20000);
           // #1669 real spawn baseline (390 / 1280):
@@ -196,8 +207,8 @@ try {
             assert.equal(frame.eyeHeight, spawn.eyeHeight);
             assert.equal(frame.minute, spawn.minute);
             assert.deepEqual(frame.shaderErrors, []);
-            assert.ok(frame.drawCalls > 0 && frame.drawCalls < 160,
-              name + ' spawn view must respect existing draw-call budget');
+            assert.ok(frame.drawCalls > 0 && frame.drawCalls <= c3DrawBudget,
+              name + ' C3 spawn draw-call budget exceeded: ' + frame.drawCalls);
             assert.ok(frame.palette > 20, name + ' spawn framebuffer must not be blank');
             if (direction !== 0) {
               const file = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn-' + name + '.png';
