@@ -26,6 +26,14 @@ test('all 34 real Chromium fixtures stay sequential and measured', () => {
   assert.doesNotMatch(workflow, /^          node smoke\/(?!run-timed\.mjs)/m);
 });
 
+test('PR Terra evidence is uploaded once while manual and failed-main diagnostics stay complete', () => {
+  const dedicated = workflow.slice(workflow.indexOf('name: chronicles-terra-landscape-pov'), workflow.indexOf('name: chronicles-mount-smoke'));
+  assert.match(dedicated, /path: frontend\/smoke-terra-landscape-\*\.png/);
+  const mount = workflow.slice(workflow.indexOf('name: chronicles-mount-smoke'), workflow.indexOf('name: chronicles-frontend-dist'));
+  assert.match(mount, /frontend\/smoke-\*\.png/);
+  assert.ok(mount.includes("github.event_name == 'pull_request' && '!frontend/smoke-terra-landscape-*.png' || ''"));
+});
+
 test('timing wrapper retains real exit codes, passed args and a single summary header', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'chronicles-smoke-timings-'));
   try {
