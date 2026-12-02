@@ -62,6 +62,24 @@ describe('Terra solar cycle', () => {
       expect(colors.getW(i + 1)).toBeCloseTo(0.68);
       expect(colors.getW(i + 2)).toBe(0);
     }
+    // Broad slope pigments remain periodic, with subdued crest contrast.
+    const baseRed = [], crestRed = [];
+    for (let i = 0; i < p.count; i += 3) {
+      baseRed.push(colors.getX(i));
+      crestRed.push(colors.getX(i + 1));
+      for (const get of ['getX', 'getY', 'getZ']) {
+        expect(colors[get](i + 1)).toBe(colors[get](i + 2));
+        if (i > 0) expect(Math.abs(colors[get](i) - colors[get](i - 3))).toBeLessThan(0.03);
+      }
+    }
+    const spread = values => Math.max(...values) - Math.min(...values);
+    expect(spread(baseRed)).toBeGreaterThan(0.05);
+    expect(spread(crestRed)).toBeLessThan(spread(baseRed));
+    for (let i = 0; i < 3; i++) {
+      for (const get of ['getX', 'getY', 'getZ']) {
+        expect(colors[get](i)).toBe(colors[get](p.count - 3 + i));
+      }
+    }
     const copy = createBannerRoadDistantRidge(coarsePointer);
     expect(copy.geometry.getAttribute('position').array).toEqual(p.array);
     const cycle = createChroniclesExteriorDaylight(scene, { toneMappingExposure: 1.08 }, plan);
