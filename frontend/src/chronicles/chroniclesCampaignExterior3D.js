@@ -1116,7 +1116,10 @@ export function createBannerWoodlandMist(center, coarsePointer = false) {
       const pocket = 0.55 + 0.45 * Math.cos(t * Math.PI * 5 + ring) ** 2;
       const alpha = edge * pocket * (ring > 2 ? 0.25 : 0.20);
       const top = 2.5 + 0.60 * Math.sin(t * Math.PI * 3 + ring);
-      positions.push(x, base + 0.02, z, x, base + 0.85, z, x, base + top, z);
+      // Dense pockets rise a little higher than the thin connecting mist.
+      // Keep the bottom feather and the original upper silhouette intact.
+      const crest = 0.56 + 0.54 * pocket + 0.10 * Math.sin(t * Math.PI * 4 + ring);
+      positions.push(x, base + 0.02, z, x, base + crest, z, x, base + top, z);
       colors.push(1, 1, 1, 0, 1, 1, 1, alpha, 1, 1, 1, 0);
       if (i) {
         const j = offset + (i - 1) * 3;

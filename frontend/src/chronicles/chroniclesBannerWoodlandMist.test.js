@@ -29,12 +29,20 @@ describe('Banner Road distant woodland mist', () => {
     expect(mist.geometry.boundingBox.min.z).toBeGreaterThan((-plan.center.y - 3.5) * 4);
     const colors = mist.geometry.getAttribute('color');
     let max = 0;
+    const positions = mist.geometry.getAttribute('position');
+    const crestHeights = [];
     for (let i = 0; i < colors.count; i += 3) {
+      const crest = positions.getY(i + 1) - positions.getY(i);
+      crestHeights.push(crest);
+      expect(crest).toBeGreaterThan(0.73);
+      expect(crest).toBeLessThan(1.19);
+      expect(positions.getY(i + 2) - positions.getY(i + 1)).toBeGreaterThan(0.69);
       expect(colors.getW(i)).toBe(0);
       expect(colors.getW(i + 2)).toBe(0);
       expect(colors.getW(i + 1)).toBeGreaterThanOrEqual(0);
       max = Math.max(max, colors.getW(i + 1));
     }
+    expect(Math.max(...crestHeights) - Math.min(...crestHeights)).toBeGreaterThan(0.20);
     expect(max).toBeGreaterThan(0.12);
     expect(max).toBeLessThanOrEqual(0.25);
     const cycle = createChroniclesExteriorDaylight(scene, { toneMappingExposure: 1 }, plan);
