@@ -82,6 +82,7 @@ describe('Terra solar cycle', () => {
     }
     const copy = createBannerRoadDistantRidge(coarsePointer);
     expect(copy.geometry.getAttribute('position').array).toEqual(p.array);
+    expect(copy.geometry.getAttribute('color').array).toEqual(colors.array);
     const cycle = createChroniclesExteriorDaylight(scene, { toneMappingExposure: 1.08 }, plan);
     cycle.sync(720);
     const noon = ridge.material.color.clone();
