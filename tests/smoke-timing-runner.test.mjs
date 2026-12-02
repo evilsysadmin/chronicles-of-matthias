@@ -87,3 +87,29 @@ test('CI reuses only the earlier dedicated Banner Road capture; standalone retai
   assert.ok(dedicated.includes('Number(state.canopyTints) > 2'));
   assert.ok(town.includes("process.env.CHRONICLES_REUSE_BANNER_EVIDENCE === '1' ? [] : [390, 1280]"));
 });
+
+test('Swordhaven row readbacks retain all original 63 RGB sample points', async () => {
+  const { sampleSwordhavenFramebuffer } = await import('../frontend/smoke/swordhaven-framebuffer.mjs');
+  for (const [width, height] of [[360, 800], [390, 844], [430, 932], [1280, 800]]) {
+    const pixel = (x, y) => [x % 251, y % 253, (x + y) % 255, 255];
+    const expected = new Set();
+    for (let row = 1; row <= 7; row++) {
+      for (let col = 1; col <= 9; col++) {
+        expected.add(pixel(Math.floor(width * col / 10), Math.floor(height * row / 8)).slice(0, 3).join(','));
+      }
+    }
+    const calls = [];
+    const gl = {
+      drawingBufferWidth: width, drawingBufferHeight: height,
+      RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      readPixels(x, y, w, h, format, type, output) {
+        calls.push([x, y, w, h, format, type]);
+        assert.equal(h, 1);
+        for (let i = 0; i < w; i++) output.set(pixel(x + i, y), i * 4);
+      },
+    };
+    assert.deepEqual(sampleSwordhavenFramebuffer(gl), expected);
+    assert.deepEqual(calls, Array.from({ length: 7 }, (_, i) =>
+      [0, Math.floor(height * (i + 1) / 8), width, 1, gl.RGBA, gl.UNSIGNED_BYTE]));
+  }
+});
