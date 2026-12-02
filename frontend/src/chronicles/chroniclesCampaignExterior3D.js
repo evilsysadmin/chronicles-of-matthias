@@ -726,7 +726,7 @@ export function chroniclesBannerCartWear(x, z) {
   // wear on all approaches; the junction and road edges remain unchanged.
   const strength = along => 0.825 + 0.175 * Math.cos(along * 0.58);
   // A little more contrast keeps the compacted wheel lanes visible at walking eye level.
-  return 1 - 0.26 * Math.max(ns * strength(az), ew * strength(ax));
+  return 1 - 0.32 * Math.max(ns * strength(az), ew * strength(ax));
 }
 
 // Local erosion in the undeformed road coordinate system. The same
@@ -1064,7 +1064,7 @@ function applyBannerCartWear(material) {
         vec2 wear = rut * axis * fade;
         vec2 wearStrength = vec2(0.825) + 0.175 * cos(a.yx * 0.58);
         wear *= wearStrength;
-        return 1.0 - 0.26 * max(wear.x, wear.y);
+        return 1.0 - 0.32 * max(wear.x, wear.y);
       }
       float chroniclesGatewayShade(vec2 p) {
         float canopy = 1.0 - smoothstep(1.2, 6.2, abs(p.y + 12.0));
@@ -1094,7 +1094,7 @@ function applyBannerCartWear(material) {
       diffuseColor.rgb *= vec3(1.0) - vec3(0.29, 0.23, 0.16)
         * chroniclesGatewayShade(vChroniclesRoadPosition);`);
   };
-  material.customProgramCacheKey = () => 'chronicles-c3-cart-wear-erosion-v130';
+  material.customProgramCacheKey = () => 'chronicles-c3-cart-wear-erosion-v131';
 }
 
 // Low atmospheric pockets among the distant northern tree roots. Both
