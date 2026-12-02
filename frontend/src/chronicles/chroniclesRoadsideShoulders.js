@@ -194,7 +194,7 @@ export function chroniclesRoadsideShoulderGeometry({ coarsePointer = false } = {
       const leaf = palette[(i + 2) % grass.length];
       // Broader leaves and slender grass tips share the same triangle.
       // Alternate their rake so the silhouette is not a row of cloned spikes.
-      const halfWidth = i % 4 === 1 ? 0.068 : 0.025;
+      const halfWidth = i % 4 === 1 ? 0.045 : 0.018;
       const rake = i % 4 === 1 ? -0.058 : 0.072;
       // Narrower blades and a darker grounded base soften the original
       // pennant-like triangles. Preserve the solid tips, height, rake
