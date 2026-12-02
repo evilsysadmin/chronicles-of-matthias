@@ -1,6 +1,7 @@
 // Real Three.js Swordhaven render snapshots for PR review.
 // No mocked 3D artwork, gameplay bypass or staging credentials.
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 import { chromium } from 'playwright';
 
 const url = process.argv[2] || 'http://localhost:4174/smoke/swordhaven-streets.html';
@@ -8,6 +9,7 @@ const browser = await chromium.launch({
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const failures = [];
+const shotTimings = [];
 try {
   // Keep the full visual contract at 390 and desktop. Add compact 360/430
   // storefront photography to catch narrow-phone crop regressions cheaply.
@@ -43,6 +45,8 @@ try {
         })));
       }
       for (const { view, weather } of shots) {
+        const started = performance.now();
+        let status = 'FAIL';
         const pageErrors = [];
         const onPageError = error => pageErrors.push(error.message);
         page.on('pageerror', onPageError);
@@ -277,12 +281,14 @@ try {
           'Swordhaven smoke must use the same portrait town lens as the game');
         assert.equal(result.overflowing, false);
         assert.deepEqual(pageErrors, []);
+        status = 'PASS';
         console.log('OK real Swordhaven 3D ' + view + (weather ? '/' + weather : '') + ' ' + width + 'px');
         } catch (error) {
           failures.push(view + (weather ? '/' + weather : '') + '/' + width + ': ' + error.message);
           console.error('FAIL Swordhaven 3D smoke', view, weather, width, error);
         } finally {
           page.off('pageerror', onPageError);
+          shotTimings.push({ width, view, weather, status, seconds: (performance.now() - started) / 1000 });
         }
       }
     } finally {
@@ -353,5 +359,20 @@ try {
   }
 } finally {
   await browser.close();
+  // Report slow captures without changing their sequence or assertions.
+  for (const width of [360, 390, 430, 1280]) {
+    const shots = shotTimings.filter(shot => shot.width === width);
+    if (!shots.length) continue;
+    const total = shots.reduce((sum, shot) => sum + shot.seconds, 0);
+    console.log('CHRONICLES_SWORDHAVEN_VIEWPORT_TIME ' + JSON.stringify({
+      width, captures: shots.length, seconds: Number(total.toFixed(2)),
+      failures: shots.filter(shot => shot.status === 'FAIL').length,
+    }));
+  }
+  for (const shot of [...shotTimings].sort((a, b) => b.seconds - a.seconds).slice(0, 10)) {
+    console.log('CHRONICLES_SWORDHAVEN_SLOW_SHOT ' + JSON.stringify({
+      ...shot, seconds: Number(shot.seconds.toFixed(2)),
+    }));
+  }
 }
 if (failures.length) throw new Error(failures.join('\n'));
