@@ -54,11 +54,18 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
     const x = -8.7 + i * 17.4 / (merlons - 1);
     box(coarsePointer ? 0.90 : 0.70, 0.68, 1.1, x, 8.34, 0.30, '#c2c0b0');
   }
-  for (const [x, height, roofHeight] of [[-7.4, 11.6, 3.0], [7.9, 12.4, 2.6]]) {
+  for (const [x, height, roofHeight, roofWidth, roofDepth] of [
+    [-7.4, 11.6, 3.0, 3.58, 3.16], [7.9, 12.4, 2.6, 3.48, 3.06],
+  ]) {
     box(3.1, height + 0.25, 2.7, x, height / 2 - 0.125, 0, '#b3b1a2');
     box(3.34, 0.34, 2.94, x, height - 0.17, 0, '#c6c2b0');
-    add(new THREE.ConeGeometry(2.45, roofHeight, 4), x, height + roofHeight / 2,
-      0, '#626e73', Math.PI / 4);
+    // Fit each pyramidal roof to the rectangular cornice rather than
+    // overhanging its short axis disproportionately. Keep the two distinct
+    // profiles and the existing four-sided geometry budget.
+    const roof = new THREE.ConeGeometry(Math.SQRT1_2, roofHeight, 4);
+    roof.rotateY(Math.PI / 4);
+    roof.scale(roofWidth, 1, roofDepth);
+    add(roof, x, height + roofHeight / 2, 0, '#626e73');
     // Two dark road-facing slits give the distant silhouettes a scale cue.
     for (const y of [height - 2.1, height - 4.5]) {
       box(0.27, 0.94, 0.055, x, y, 1.37, '#515b60');
