@@ -36,6 +36,28 @@ describe('Banner Road distant Swordhaven skyline', () => {
         expect(uv.getY(i)).toBeCloseTo(pos.getY(i) / 4, 6);
       }
     }
+    // Roofs fit the rectangular cornices with restrained eaves on both axes.
+    const referenceCone = new THREE.ConeGeometry(1, 1, 4);
+    const roofVertices = referenceCone.getAttribute('position').count;
+    referenceCone.dispose();
+    let roofStart = (1 + (coarsePointer ? 9 : 13)) * 24 + 48;
+    for (const [x, height, rise, width, depth] of [
+      [-7.4, 11.6, 3.0, 3.58, 3.16], [7.9, 12.4, 2.6, 3.48, 3.06],
+    ]) {
+      const bounds = new THREE.Box3();
+      for (let i = roofStart; i < roofStart + roofVertices; i++) {
+        bounds.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
+      }
+      expect(bounds.min.x).toBeCloseTo(x - width / 2, 5);
+      expect(bounds.max.x).toBeCloseTo(x + width / 2, 5);
+      expect(bounds.min.z).toBeCloseTo(-depth / 2, 5);
+      expect(bounds.max.z).toBeCloseTo(depth / 2, 5);
+      expect(bounds.min.y).toBeCloseTo(height, 5);
+      expect(bounds.max.y).toBeCloseTo(height + rise, 5);
+      expect(width).toBeGreaterThan(3.34);
+      expect(depth).toBeGreaterThan(2.94);
+      roofStart += roofVertices + 4 * 24; // two slits and next tower's two boxes
+    }
     expect(g.getAttribute('color').count).toBe(pos.count);
     const colors = g.getAttribute('color');
     expect(colors.array).toEqual(copy.geometry.getAttribute('color').array);
