@@ -1861,6 +1861,7 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
   const rows = 6;
   const pos = [], uv = [], colors = [], index = [], flex = [];
   const crimson = new THREE.Color('#963e3e'), gold = new THREE.Color('#d6b66a');
+  const clothPatina = new THREE.Color('#9c8465');
   const shade = new THREE.Color();
   for (let y = 0; y <= rows; y++) {
     const v = y / rows;
@@ -1875,7 +1876,14 @@ export function chroniclesBannerGatewayStandardGeometry({ coarsePointer = false 
       const trim = x === 0 || x === columns || y === 0 || y === rows;
       const emblem = Math.abs(u - 0.5) <= 0.25 && (y === 2 || y === 3)
         || x === columns / 2 && y >= 1 && y <= 4;
-      shade.copy(trim || emblem ? gold : crimson).multiplyScalar(0.87 + 0.13 * Math.cos(u * Math.PI * 3.0) ** 2);
+      // Fold shading follows the existing cloth profile; a gentle
+      // lower-hem patina softens the civic dyes without obscuring heraldry.
+      // All pigments are baked into the original vertex budget.
+      const foldLight = 0.86 + 0.14 * Math.cos(u * Math.PI * 3.0) ** 2;
+      const hemWear = THREE.MathUtils.smoothstep(v, 0.5, 1);
+      shade.copy(trim || emblem ? gold : crimson)
+        .lerp(clothPatina, hemWear * (trim || emblem ? 0.09 : 0.16))
+        .multiplyScalar(foldLight * (1 - 0.07 * hemWear));
       colors.push(shade.r, shade.g, shade.b);
       if (x < columns && y < rows) {
         const i = y * (columns + 1) + x;
