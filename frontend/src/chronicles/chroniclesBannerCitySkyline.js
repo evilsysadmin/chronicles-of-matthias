@@ -80,6 +80,11 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
   // Continuous dressed-stone coping ties the curtain wall to its merlons.
   // Slight overlap seats the battlements without coplanar faces at y=8.
   box(18.52, 0.26, 1.36, 0, 7.96, 0.30, '#bdb8a8');
+  // Dark slit silhouettes between the masonry piers suggest a defensive
+  // gallery below the coping, without introducing real openings/colliders.
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) {
+    box(0.20, 0.78, 0.045, x, 7.05, 0.86, '#515b60');
+  }
   const geometry = mergeGeometries(parts);
   parts.forEach(part => part.dispose());
   geometry.computeBoundingBox();
