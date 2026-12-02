@@ -2892,9 +2892,15 @@ function addBannerRoadShrubIslands(p, grid, x, y, wx, wz, coarsePointer, blocked
       * (nearTrail ? 1.20 : 1);
     const depth = (0.60 + noise(y + i, x, 827) * 0.18)
       * (nearTrail ? 1.20 : 1);
-    const height = ((blocked ? 0.77 : nearTrail ? 0.72 : 0.62)
-      + noise(x + i * 2, y, 829) * (blocked ? 0.30 : nearTrail ? 0.20 : 0.23))
-      * (nearTrail ? 0.86 : 1);
+    // Keep low roadside cover but allow occasional upright leaf masses:
+    // the old narrow height band made almost every visible shrub a pancake.
+    // The footprint, centre and soil contact remain unchanged.
+    const heightNoise = noise(x + i * 2, y, 829);
+    const height = nearTrail && !blocked
+      ? 0.62 + heightNoise * 0.46
+      : ((blocked ? 0.77 : nearTrail ? 0.72 : 0.62)
+        + heightNoise * (blocked ? 0.30 : nearTrail ? 0.20 : 0.23))
+        * (nearTrail ? 0.86 : 1);
     // The low v74 leaf masses no longer reach the old spherical shrub
     // elevation. Sink their roots into the meadow instead of floating above it.
     p.add('bush', [wx + offsetX, blocked ? 0.42 : 0.34, wz + offsetZ], {
