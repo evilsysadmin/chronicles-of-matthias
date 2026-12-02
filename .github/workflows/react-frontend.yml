@@ -245,8 +245,11 @@ jobs:
         if: ${{ always() && steps.browser_scope.outputs.mode != 'api-go-only' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || failure()) }}
         with:
           name: chronicles-mount-smoke
+          # Terra PNGs already live in the separate PR artifact above.
+          # Keep the full diagnostic bundle for manual runs and failed main.
           path: |
             frontend/smoke-*.png
+            ${{ github.event_name == 'pull_request' && '!frontend/smoke-terra-landscape-*.png' || '' }}
           compression-level: 0
           retention-days: 7
       # Infra independently rebuilds pinned releases; this bundle is for PR inspection.
