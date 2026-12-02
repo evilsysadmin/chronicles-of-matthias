@@ -77,6 +77,9 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
   for (const x of [-4.8, -2.4, 2.4, 4.8]) {
     box(0.64, 6.7, 0.60, x, 3.15, 0.88, '#b0aa99');
   }
+  // Continuous dressed-stone coping ties the curtain wall to its merlons.
+  // Slight overlap seats the battlements without coplanar faces at y=8.
+  box(18.52, 0.26, 1.36, 0, 7.96, 0.30, '#bdb8a8');
   const geometry = mergeGeometries(parts);
   parts.forEach(part => part.dispose());
   geometry.computeBoundingBox();
