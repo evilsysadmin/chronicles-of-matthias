@@ -161,6 +161,29 @@ try {
               assert.deepEqual(frame.shaderErrors, []);
             }
           }
+          // Capture dense daytime fog in the same scene before moving to
+          // spawn. Restore the clear frame even if the new audit fails.
+          try {
+            const fog = await page.evaluate(() => window.chroniclesSmokeSolarFrame('fog'));
+            const file = 'smoke-terra-landscape-' + mapId + '-' + width + '-fog.png';
+            await page.screenshot({ path: file });
+            console.log('CHRONICLES_C3_FOG_AUDIT width=' + width + ' ' + JSON.stringify(fog));
+            assert.deepEqual(fog.shaderErrors, []);
+            assert.equal(fog.cameraCell, state.cameraCell);
+            assert.equal(fog.yaw, Number(state.cameraYaw));
+            assert.equal(fog.pitch, audit.noon.pitch);
+            assert.ok(fog.daylight >= 0.99 && fog.fog >= 0.70);
+            assert.ok(fog.ridgeOpacity >= 0.55 - 1e-6 && fog.ridgeOpacity < 0.70,
+              'Distant ridge must recede into real dense fog');
+            assert.ok(fog.changedFraction > 0.02 && fog.palette > 20);
+            assert.ok(fog.meanLuma > 4 && fog.groundLuma > 3);
+            assert.ok((await stat(file)).size > 20000);
+          } finally {
+            const clear = await page.evaluate(() => window.chroniclesSmokeSolarFrame('noon'));
+            assert.equal(clear.ridgeOpacity, 1);
+            assert.ok(Math.abs(clear.meanLuma - audit.noon.meanLuma) < 0.1,
+              'Dense fog audit must restore the original clear frame');
+          }
           const spawn = await page.evaluate(() => window.chroniclesSmokeSpawnAudit());
           const spawnFile = 'smoke-terra-landscape-' + mapId + '-' + width + '-spawn.png';
           await page.screenshot({ path: spawnFile });
