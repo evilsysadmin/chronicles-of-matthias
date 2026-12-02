@@ -855,8 +855,17 @@ export function createBannerRoadDistantRidge(coarsePointer = false) {
     // ridge body. Keep the same radius and peak heights, but let sky
     // colour show through gradually instead of cutting a hard grey edge.
     positions.push(x, -7, z, x, h - 0.85, z, x, h, z);
-    colors.push(0.83, 0.88, 0.86, 0.92,
-      0.97, 0.99, 1, 0.68, 0.97, 0.99, 1, 0);
+    // Broad, continuous mineral/woodland pigment changes suggest slopes
+    // receding into haze rather than a uniformly painted silhouette.
+    // Fade their contrast toward the soft crest and retain the same alpha.
+    const facet = 0.5 + 0.32 * Math.cos(3 * a + 1.4)
+      + 0.18 * Math.sin(5 * a + 0.7);
+    const shadow = 1 - facet;
+    const crestR = 0.97 - 0.035 * shadow;
+    const crestG = 0.99 - 0.025 * shadow;
+    const crestB = 1 - 0.012 * shadow;
+    colors.push(0.83 - 0.10 * shadow, 0.88 - 0.075 * shadow, 0.86 - 0.045 * shadow, 0.92,
+      crestR, crestG, crestB, 0.68, crestR, crestG, crestB, 0);
     if (i) {
       const j = 3 * (i - 1);
       indices.push(j, j + 1, j + 3, j + 3, j + 1, j + 4,
