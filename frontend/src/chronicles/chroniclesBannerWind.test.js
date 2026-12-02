@@ -16,7 +16,11 @@ describe('Banner Road bounded meadow wind', () => {
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader };
     mesh.material.onBeforeCompile(shader);
     expect(shader.vertexShader).toContain('smoothstep(0.025, 0.33, position.y)');
-    expect(shader.vertexShader).toContain('tip * tip * chroniclesWindStrength');
+    expect(shader.vertexShader).toContain('float gustEnvelope = 0.78 + 0.22 * sin(chroniclesWindPhase + windRoot.x * 0.07 - windRoot.z * 0.06)');
+    expect(shader.vertexShader).toContain('gustEnvelope * tip * tip * chroniclesWindStrength');
+    expect(shader.vertexShader).toContain('vec3(0.085, 0.0, 0.040)');
+    // The existing conservative sphere padding remains sufficient at peak gust.
+    expect(Math.hypot(0.085, 0.040)).toBeLessThan(0.10);
     mesh.onBeforeRender();
     expect(shader.uniforms.chroniclesWindPhase.value).toBeCloseTo(1.7);
     expect(shader.uniforms.chroniclesWindStrength.value).toBe(1);

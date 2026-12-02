@@ -29,8 +29,11 @@ export function applyChroniclesBannerWind(mesh, {
         ${cloth ? `float fold = sin(chroniclesWindPhase * 2.0 + position.x * 7.0 - position.y * 2.4 + windRoot.x * 0.23);
         vec3 windDelta = vec3(0.045 * windWave, 0.0, 0.14 * windWave + 0.065 * fold)
           * clothFlex * chroniclesWindStrength;` : `float tip = smoothstep(0.025, 0.33, position.y);
+        // A broad travelling gust envelope varies local exposure without
+        // increasing the previous maximum displacement or unpinning roots.
+        float gustEnvelope = 0.78 + 0.22 * sin(chroniclesWindPhase + windRoot.x * 0.07 - windRoot.z * 0.06);
         vec3 windDelta = vec3(0.085, 0.0, 0.040) *
-          (0.62 * windWave + 0.38 * windGust) * tip * tip * chroniclesWindStrength;`}
+          (0.62 * windWave + 0.38 * windGust) * gustEnvelope * tip * tip * chroniclesWindStrength;`}
         vec3 windX = instanceMatrix[0].xyz;
         vec3 windZ = instanceMatrix[2].xyz;
         transformed.x += dot(windDelta, windX) / max(dot(windX, windX), 0.00001);
