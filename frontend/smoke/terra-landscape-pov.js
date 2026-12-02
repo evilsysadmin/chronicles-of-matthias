@@ -333,7 +333,18 @@ try {
     const noon = clearMinute ?? 765;
     const day = Math.floor(noon / 1440) * 1440;
     const solar = chroniclesSeasonalSunTimes(noon);
+    // Select a real daytime fog sample from the persisted regional weather
+    // schedule, so this audit never fabricates weather or changes the game.
+    let fogMinute;
+    for (let t = 0; t < 180 * 1440 && fogMinute === undefined; t += 60) {
+      if (chroniclesExteriorDaylightProfile(t).daylight >= 0.99
+          && chroniclesRegionalWeatherTransition({ ...region, worldMinutes: t }).fog >= 0.70) {
+        fogMinute = t;
+      }
+    }
+    if (fogMinute === undefined) throw new Error('No daytime C3 fog sample found');
     const phases = {
+      fog: fogMinute,
       dawn: day + Math.round(solar.sunrise * 60 + 15),
       noon,
       dusk: day + Math.round(solar.sunset * 60 - 15),
@@ -538,7 +549,9 @@ try {
       const weather = chroniclesRegionalWeatherTransition({ ...region, worldMinutes: minute });
       return { phase, minute, daylight: profile.daylight, sun: profile.sun,
         weather: chroniclesRegionalWeather({ ...region, worldMinutes: minute })?.kind,
-        clouds: weather.clouds, fog: weather.fog, meanLuma: light / count,
+        clouds: weather.clouds, fog: weather.fog,
+        ridgeOpacity: dome.getObjectByName('chronicles-banner-distant-ridge')?.material.opacity,
+        meanLuma: light / count,
         groundLuma: groundLight / groundCount, changedFraction: changed / count,
         palette: palette.size, shaderErrors: [...shaderErrors],
         drawCalls: renderer.info.render.calls, cameraCell: cameraCell.x + ',' + cameraCell.y,
