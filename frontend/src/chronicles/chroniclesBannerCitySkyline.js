@@ -71,6 +71,12 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
       box(0.27, 0.94, 0.055, x, y, 1.37, '#515b60');
     }
   }
+  // Shallow masonry piers break the long curtain wall into readable bays.
+  // They are part of the same off-grid mesh and share the wall's UV scale.
+  // Stop below the battlements and inside the existing skyline envelope.
+  for (const x of [-4.8, -2.4, 2.4, 4.8]) {
+    box(0.64, 6.7, 0.60, x, 3.15, 0.88, '#b0aa99');
+  }
   const geometry = mergeGeometries(parts);
   parts.forEach(part => part.dispose());
   geometry.computeBoundingBox();
