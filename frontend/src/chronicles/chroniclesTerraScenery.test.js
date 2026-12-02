@@ -1624,8 +1624,9 @@ describe('Terra scenery', () => {
       expect(v(p, offset + 4)).toEqual(right);
       expect(v(c, offset + 3)).toEqual(v(c, offset + 2));
       expect(v(c, offset + 4)).toEqual(v(c, offset + 1));
-      expect(right.distanceTo(left)).toBeCloseTo(2 * (0.09 + (i % 3) * 0.025) * 0.65, 6);
-      expect(left.y).toBeCloseTo(tip.y * 0.44, 6);
+      expect(right.distanceTo(left)).toBeCloseTo(2 * (0.09 + (i % 3) * 0.025) * (0.42 + (i % 3) * 0.05), 6);
+      expect(right.distanceTo(left)).toBeLessThan(2 * (0.09 + (i % 3) * 0.025) * 0.65);
+      expect(left.y).toBeCloseTo(tip.y * (0.54 + (i % 3) * 0.04), 6);
       expect(new THREE.Triangle(root, right, left).getArea()).toBeGreaterThan(0.001);
       expect(new THREE.Triangle(left, right, tip).getArea()).toBeGreaterThan(0.001);
       expect(v(c, offset).y).toBeLessThan(v(c, offset + 1).y);

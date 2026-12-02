@@ -976,10 +976,14 @@ export function chroniclesMeadowSedgeGeometry({ coarsePointer = false } = {}) {
     const root = [x, 0.012, z];
     const mx = x + Math.cos(angle) * reach * 0.40;
     const mz = z + Math.sin(angle) * reach * 0.40;
-    const shoulderLeft = [mx - sidewaysX * width * 0.65, height * 0.44,
-      mz - sidewaysZ * width * 0.65];
-    const shoulderRight = [mx + sidewaysX * width * 0.65, height * 0.44,
-      mz + sidewaysZ * width * 0.65];
+    // Slender, unequal leaf shoulders soften the broad diamond shapes
+    // seen in the real eye-level meadow, without increasing the mesh budget.
+    const shoulderWidth = width * (0.42 + (i % 3) * 0.05);
+    const shoulderHeight = height * (0.54 + (i % 3) * 0.04);
+    const shoulderLeft = [mx - sidewaysX * shoulderWidth, shoulderHeight,
+      mz - sidewaysZ * shoulderWidth];
+    const shoulderRight = [mx + sidewaysX * shoulderWidth, shoulderHeight,
+      mz + sidewaysZ * shoulderWidth];
     const tip = [x + Math.cos(angle) * reach, height,
       z + Math.sin(angle) * reach];
     const rootShade = roots[i % roots.length];
