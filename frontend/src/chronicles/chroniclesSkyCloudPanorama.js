@@ -89,7 +89,11 @@ export function createChroniclesSkyCloudPanorama(coarsePointer = false, { woodla
         const body = smooth(0.57, 0.64, v);
         const core = smooth(0.16, 0.58, coverage);
         const sculpted = coverage * (0.72 + 0.62 * core);
-        const alpha = THREE.MathUtils.lerp(coverage, Math.min(0.92, sculpted), body);
+        // High wisps stay thinner than the lower cumulus bodies, with
+        // a smooth altitude transition rather than a second painted shelf.
+        const highWisp = smooth(0.84, 0.91, v);
+        const alpha = THREE.MathUtils.lerp(coverage, Math.min(0.92, sculpted), body)
+          * (1 - 0.30 * highWisp);
         // Brighter tops, cooler bases; the existing weather-aware material
         // still tints and attenuates the entire atlas throughout the day.
         const crest = crown * (0.45 + 0.55 * billow);
