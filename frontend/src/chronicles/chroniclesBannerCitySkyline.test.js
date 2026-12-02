@@ -12,7 +12,7 @@ describe('Banner Road distant Swordhaven skyline', () => {
     const skyline = createBannerCitySkyline(args);
     const copy = createBannerCitySkyline(args);
     const g = skyline.geometry, pos = g.getAttribute('position');
-    expect(g.index.count / 3).toBe(coarsePointer ? 232 : 280);
+    expect(g.index.count / 3).toBe(coarsePointer ? 280 : 328);
     expect(g.getAttribute('uv').count).toBe(pos.count);
     // The first 24 vertices are the curtain-wall box. Its masonry must
     // repeat in world units rather than stretch once across an 18.4m face.
@@ -58,6 +58,23 @@ describe('Banner Road distant Swordhaven skyline', () => {
       expect(depth).toBeGreaterThan(2.94);
       roofStart += roofVertices + 4 * 24; // two slits and next tower's two boxes
     }
+    // Four shallow piers project from, and remain embedded in, the wall.
+    const pierStart = pos.count - 4 * 24;
+    for (const [j, x] of [-4.8, -2.4, 2.4, 4.8].entries()) {
+      const bounds = new THREE.Box3();
+      for (let i = pierStart + j * 24; i < pierStart + (j + 1) * 24; i++) {
+        bounds.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
+        if (Math.abs(normals.getY(i)) < 0.5) {
+          expect(uv.getY(i)).toBeCloseTo(pos.getY(i) / 4, 6);
+        }
+      }
+      expect(bounds.getCenter(new THREE.Vector3()).x).toBeCloseTo(x, 5);
+      expect(bounds.min.z).toBeLessThan(0.85);
+      expect(bounds.max.z).toBeGreaterThan(0.85);
+      expect(bounds.max.z).toBeCloseTo(1.18, 5);
+      expect(bounds.max.y).toBeCloseTo(6.5, 5);
+      expect(bounds.min.y).toBeCloseTo(-0.2, 5);
+    }
     expect(g.getAttribute('color').count).toBe(pos.count);
     const colors = g.getAttribute('color');
     expect(colors.array).toEqual(copy.geometry.getAttribute('color').array);
@@ -65,7 +82,7 @@ describe('Banner Road distant Swordhaven skyline', () => {
     // Curtain wall, battlements and the final arrow slit use their own
     // original pigments. The same absolute-height field crosses all parts.
     const samples = [[0, 24, '#9c9e94'], [24, 48, '#c2c0b0'],
-      [pos.count - 24, pos.count, '#515b60']];
+      [pierStart - 24, pierStart, '#515b60'], [pierStart, pos.count, '#b0aa99']];
     for (const [start, end, hex] of samples) {
       const original = new THREE.Color(hex);
       for (let i = start; i < end; i++) {
@@ -82,7 +99,7 @@ describe('Banner Road distant Swordhaven skyline', () => {
     const top = wall.reduce((a, b) => pos.getY(a) > pos.getY(b) ? a : b);
     expect(colors.getZ(base)).toBeGreaterThan(colors.getZ(top));
     // Keep dark arrow slits clearly distinct from surrounding masonry.
-    expect(colors.getX(pos.count - 1)).toBeLessThan(colors.getX(top) * 0.60);
+    expect(colors.getX(pierStart - 1)).toBeLessThan(colors.getX(top) * 0.60);
     expect([...pos.array]).toEqual([...copy.geometry.getAttribute('position').array]);
     expect([...g.getAttribute('normal').array].every(Number.isFinite)).toBe(true);
     expect(skyline.castShadow).toBe(false);
