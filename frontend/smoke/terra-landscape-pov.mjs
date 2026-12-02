@@ -172,8 +172,10 @@ try {
             'chronicles-terra-bannerGatewayStandard': coarse ? 1700 : 1900,
             'chronicles-banner-earth-banks': coarse ? 250 : 1700,
             'chronicles-terra-bannerOldWall': coarse ? 0 : 4500,
-            // #1668 merged after the #1669 baseline; measure it now.
-            'chronicles-banner-swordhaven-skyline': 0,
+            // #1738 green Chromium baseline: 25,701 mobile / 19,507 desktop.
+            // Protect the landmark against complete occlusion or accidental
+            // removal with conservative margins for subsequent art changes.
+            'chronicles-banner-swordhaven-skyline': coarse ? 6000 : 4500,
           };
           for (const [name, pixels] of Object.entries(minimum)) {
             const measured = spawn.evidence[name];
