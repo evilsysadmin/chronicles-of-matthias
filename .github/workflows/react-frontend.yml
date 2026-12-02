@@ -172,6 +172,8 @@ jobs:
           # Golden forest reference: real first-person Banner Road at (10,13),
           # photographed at mobile and desktop budgets with actual foliage,
           # terrain, paving, sky and atmospheric distance. No staged account.
+          # Retain both historical approach filenames from one real render.
+          export CHRONICLES_REUSE_BANNER_EVIDENCE=1
           node smoke/run-timed.mjs smoke/banner-road-exterior.mjs http://localhost:4174/smoke/banner-road-exterior.html
           # Real first-person Terra visual evidence: mountain and meadow
           # tile families photographed at mobile and desktop budgets.

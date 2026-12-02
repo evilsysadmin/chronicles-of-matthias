@@ -75,3 +75,15 @@ test('wrapper rejects invalid or missing fixture entrypoints without false succe
     assert.doesNotMatch(run.stdout, /status=PASS/);
   }
 });
+test('CI reuses only the earlier dedicated Banner Road capture; standalone retains both widths', () => {
+  const dedicated = readFileSync(new URL('../frontend/smoke/banner-road-exterior.mjs', import.meta.url), 'utf8');
+  const town = readFileSync(new URL('../frontend/smoke/swordhaven-streets.mjs', import.meta.url), 'utf8');
+  const flag = workflow.indexOf('export CHRONICLES_REUSE_BANNER_EVIDENCE=1');
+  const first = workflow.indexOf('node smoke/run-timed.mjs smoke/banner-road-exterior.mjs');
+  const second = workflow.indexOf('node smoke/run-timed.mjs smoke/swordhaven-streets.mjs');
+  assert.ok(flag >= 0 && flag < first && first < second);
+  assert.match(dedicated, /copyFile\(filename, 'smoke-banner-road-approach-' \+ width \+ '\.png'\)/);
+  assert.ok(dedicated.includes('Number(state.bushCount) > 10'));
+  assert.ok(dedicated.includes('Number(state.canopyTints) > 2'));
+  assert.ok(town.includes("process.env.CHRONICLES_REUSE_BANNER_EVIDENCE === '1' ? [] : [390, 1280]"));
+});

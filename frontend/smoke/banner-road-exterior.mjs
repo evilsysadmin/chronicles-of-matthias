@@ -2,7 +2,7 @@
 // No mocked foliage, backend account, movement teleport or staging credentials.
 // Each PR artifact provides a comparable eye-level forest frame for visual review.
 import assert from 'node:assert/strict';
-import { stat } from 'node:fs/promises';
+import { stat, copyFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const url = process.argv[2] || 'http://localhost:4174/smoke/banner-road-exterior.html';
@@ -38,6 +38,11 @@ try {
       // Always keep the real frame, including on assertion failure.
       const filename = 'smoke-banner-road-first-person-' + width + '.png';
       await page.screenshot({ path: filename });
+      // Preserve the historic Swordhaven approach artifact name from this
+      // same authentic capture instead of rendering the identical eye twice.
+      if (process.env.CHRONICLES_REUSE_BANNER_EVIDENCE === '1') {
+        await copyFile(filename, 'smoke-banner-road-approach-' + width + '.png');
+      }
       assert.equal(state.sceneError, undefined, JSON.stringify(state));
       assert.deepEqual(errors, [], 'No JavaScript errors during real Banner Road WebGL rendering');
       assert.equal(state.sceneReady, 'true');
@@ -51,7 +56,7 @@ try {
       assert.ok(Math.abs(Number(state.roadApproachWidth) - 2.64) < 0.001,
         'Actual eye-level Banner Road must have a 2.64m cart trail on desktop and mobile');
       assert.ok(Number(state.crownCount) > 10, 'Real broadleaf trees must be visible');
-      assert.ok(Number(state.bushCount) > 5, 'Roadside bushes must be present');
+      assert.ok(Number(state.bushCount) > 10, 'Roadside bushes must be present');
       assert.ok(Number(state.nearRoadsideBushes) >= (coarse ? 6 : 7),
         'Actual 390px/1280px Banner Road must show broken low shrub drifts across the real verge, not a nearly bare meadow');
       assert.equal(Number(state.woodlineThickets), 16,
@@ -99,7 +104,7 @@ try {
         'Sedges must break up, not replace, the darker turf');
       assert.equal(Number(state.sedgeTriangles), coarse ? 8 : 16,
         'Keep the second species within a fixed small mobile/desktop budget');
-      assert.ok(Number(state.canopyTints) > 1, 'Tree instances must not all share one tint');
+      assert.ok(Number(state.canopyTints) > 2, 'Tree instances must have visibly varied tints');
       assert.equal(Number(state.canopyTriangles), coarse ? 144 : 480,
         'Banner Road gets one bounded extra leaf lobe, never another draw batch');
       assert.equal(state.canopyFlatShading, 'false',
