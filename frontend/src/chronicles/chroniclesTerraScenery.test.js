@@ -1994,6 +1994,20 @@ describe('Terra scenery', () => {
   it.each([false, true])('distinguishes young, upright and spreading crowns on existing tree instances (coarse=%s)', coarsePointer => {
     const profile = chroniclesBannerTreeCrownProfile;
     expect(profile(4, 8, 0.6, false)).toMatchObject({ family: 'young' });
+    const youngProfiles = Array.from({ length: 10 }, (_, i) => profile(i + 1, 8, 0.6, false));
+    for (const [i, young] of youngProfiles.entries()) {
+      expect(young.family).toBe('young');
+      expect(young.span).toBeGreaterThanOrEqual(0.78);
+      expect(young.span).toBeLessThanOrEqual(1);
+      expect(young.height).toBeGreaterThanOrEqual(1.06);
+      expect(young.height).toBeLessThanOrEqual(1.26);
+      expect(young.depth).toBeGreaterThanOrEqual(0.83);
+      expect(young.depth).toBeLessThanOrEqual(1);
+      expect(young).toEqual(profile(i + 1, 8, 0.6, false));
+    }
+    const spans = youngProfiles.map(young => young.span);
+    expect(Math.max(...spans) - Math.min(...spans)).toBeGreaterThan(0.12);
+
     expect(profile(4, 8, 1, true)).toMatchObject({ family: 'upright' });
     expect(profile(4, 8, 1, false)).toMatchObject({ family: 'spreading' });
     for (const [x, y] of [[9, 4], [11, 4], [6, 4], [20, 7]]) {

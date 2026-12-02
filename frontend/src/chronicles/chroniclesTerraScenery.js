@@ -2117,7 +2117,11 @@ export function chroniclesBannerTreeCrownProfile(x, y, scale, pale, gateway = fa
     return { family: 'landmark', span: 1, height: 1, depth: 1 };
   }
   if (scale < 0.75) {
-    return { family: 'young', span: 0.88, height: 1.13, depth: 0.90 };
+    // Young trees range from upright saplings to wider, branching crowns.
+    // Keep roots and landmark silhouettes intact; use the same crown batch.
+    const growth = noise(x, y, 1571);
+    return { family: 'young', span: 0.78 + 0.22 * growth,
+      height: 1.26 - 0.20 * growth, depth: 0.83 + 0.17 * growth };
   }
   if (pale) {
     return { family: 'upright', span: 0.91, height: 1.10, depth: 0.92 };
