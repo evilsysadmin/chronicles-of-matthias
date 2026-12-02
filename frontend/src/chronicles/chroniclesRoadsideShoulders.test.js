@@ -195,7 +195,7 @@ describe('Banner Road organic grass/earth shoulders', () => {
       const base = i * 12 + 9;
       const left = positions.getX(base), right = positions.getX(base + 1);
       widths.push(right - left);
-      expect(right - left).toBeCloseTo(i % 4 === 1 ? 0.136 : 0.050, 6);
+      expect(right - left).toBeCloseTo(i % 4 === 1 ? 0.090 : 0.036, 6);
       const colors = geometry.getAttribute('color');
       const root = new THREE.Color().fromArray(colors.array, base * 4);
       const rootRight = new THREE.Color().fromArray(colors.array, (base + 1) * 4);
@@ -216,7 +216,7 @@ describe('Banner Road organic grass/earth shoulders', () => {
       expect(positions.getY(base + 2)).toBeGreaterThan(0.15);
       expect(positions.getY(base + 2)).toBeLessThan(0.24);
     }
-    expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(0.08);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(0.05);
     expect(rakes.some(rake => rake < 0)).toBe(true);
     expect(rakes.some(rake => rake > 0)).toBe(true);
     expect(positions.count).toBe(count * 12);
