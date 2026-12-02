@@ -20,6 +20,21 @@ describe('Banner Road civic gateway standards', () => {
         expect(flex.getX(clothStart + row * (cols + 1) + col)).toBeCloseTo((row / 6) ** 2, 6);
       }
     }
+    // Both LODs preserve heraldic contrast and share the same hem weathering.
+    const colorAt = (row, col) => new THREE.Color().fromBufferAttribute(
+      colors, clothStart + row * (cols + 1) + col);
+    const gold = new THREE.Color('#d6b66a');
+    const patina = new THREE.Color('#9c8465');
+    const upperEdge = colorAt(0, 0);
+    const lowerEdge = colorAt(6, 0);
+    const wornGold = gold.clone().lerp(patina, 0.09).multiplyScalar(0.93);
+    for (const key of ['r', 'g', 'b']) {
+      expect(upperEdge[key]).toBeCloseTo(gold[key], 6);
+      expect(lowerEdge[key]).toBeCloseTo(wornGold[key], 6);
+    }
+    const lowerField = colorAt(5, 1);
+    expect(lowerField.g).toBeLessThan(lowerEdge.g);
+    expect(lowerField.b).toBeLessThan(lowerEdge.b);
     expect(geometry.getAttribute('uv').count).toBe(pos.count);
     expect(geometry.index.count / 3).toBeLessThan(200);
     expect(geometry.boundingBox.min.y).toBeCloseTo(0);
