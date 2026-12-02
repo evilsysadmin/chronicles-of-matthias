@@ -276,14 +276,16 @@ export function createBannerRoadShoulders({
     dummy.position.set((x - center.x) * CELL + dx * edge, -0.052,
       (y - center.y) * CELL + dy * edge);
     dummy.rotation.set(0, yaw, 0);
-    // Rotate the same shoulder batch, then fit its length to the actual
-    // transverse width at an end. Side shoulders retain their old pose.
-    dummy.scale.set((terminal ? 0.66 : 1) * (0.92 + hash(x, y, 619) * 0.12), 1,
-      0.80 + hash(x + dx, y + dy, 623) * 0.34);
+    // Fit the same shoulder batch to the actual transverse width at an
+    // end. Fresh habitats also grow deeper verges than dry stretches,
+    // with a small deterministic local variation inside the old bounds.
+    const habitat = chroniclesBannerVergeHabitat(dummy.position.x, dummy.position.z);
+    const depth = 0.80 + 0.34 * (0.75 * (1 - habitat)
+      + 0.25 * hash(x + dx, y + dy, 623));
+    dummy.scale.set((terminal ? 0.66 : 1) * (0.92 + hash(x, y, 619) * 0.12), 1, depth);
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
-    tint.copy(freshTint).lerp(dryTint,
-      chroniclesBannerVergeHabitat(dummy.position.x, dummy.position.z));
+    tint.copy(freshTint).lerp(dryTint, habitat);
     mesh.setColorAt(i, tint);
   });
   mesh.instanceMatrix.needsUpdate = true;
