@@ -105,6 +105,7 @@ describe('Seamless Terra cloud panorama', () => {
     expect(shaped.geometry.index.count).toBe(old.geometry.index.count);
     let brighter = 0, stronger = 0, weaker = 0, preserved = 0;
     let mistChanges = 0, transparentChanges = 0, excessAlpha = 0;
+    let highOriginal = 0, highRevised = 0;
     for (let y = 0; y < height; y++) {
       const v = y / (height - 1);
       const left = y * width * 4, right = left + (width - 1) * 4;
@@ -118,6 +119,11 @@ describe('Seamless Terra cloud panorama', () => {
           }
           preserved++;
         }
+        if (v >= 0.91) {
+          expect(next).toBeLessThanOrEqual(alpha);
+          highOriginal += alpha;
+          highRevised += next;
+        }
         if (alpha === 0 && next !== 0) transparentChanges++;
         if (next > 235) excessAlpha++;
         if (v > 0.64 && alpha >= 48 && revised.data[i] > original.data[i] + 6) brighter++;
@@ -126,6 +132,9 @@ describe('Seamless Terra cloud panorama', () => {
       }
     }
     expect(mistChanges).toBe(0);
+    expect(highOriginal).toBeGreaterThan(0);
+    expect(highRevised).toBeGreaterThan(0);
+    expect(highRevised).toBeLessThan(highOriginal);
     expect(transparentChanges).toBe(0);
     expect(excessAlpha).toBe(0);
     expect(preserved).toBeGreaterThan(width * height * 0.5);
