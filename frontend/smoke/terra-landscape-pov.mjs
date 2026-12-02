@@ -148,6 +148,14 @@ try {
                 assert.deepEqual(frame.shaderErrors, []);
                 assert.equal(frame.panoramaVisible, mode === 'no-banks');
                 assert.equal(frame.visibleBanks, mode === 'no-panorama' ? 8 : 0);
+                // #1753 green Chromium: 86.9% panorama, 13.3% banks,
+                // 90.4% combined changed upper-third pixels. A visible
+                // object alone is not evidence that it contributes pixels.
+                const minimumCloudContribution = {
+                  'no-panorama': 0.25, 'no-banks': 0.035, 'no-clouds': 0.30,
+                };
+                assert.ok(frame.changedFraction >= minimumCloudContribution[mode],
+                  mode + ' must contribute visible sky pixels: ' + JSON.stringify(frame));
                 await page.screenshot({
                   path: 'smoke-terra-landscape-' + mapId + '-' + width + '-' + mode + '.png',
                 });
@@ -176,7 +184,12 @@ try {
             assert.ok(fog.ridgeOpacity >= 0.55 - 1e-6 && fog.ridgeOpacity < 0.70,
               'Distant ridge must recede into real dense fog');
             assert.ok(fog.changedFraction > 0.02 && fog.palette > 20);
-            assert.ok(fog.meanLuma > 4 && fog.groundLuma > 3);
+            // #1753 fog ground luma 62.43/64.75; keep a generous
+            // readability margin and the existing per-device C3 budget.
+            assert.ok(fog.meanLuma >= 35 && fog.groundLuma >= 20,
+              'Dense fog must preserve readable terrain: ' + JSON.stringify(fog));
+            assert.ok(fog.drawCalls > 0 && fog.drawCalls <= c3DrawBudget,
+              'C3 fog draw-call budget exceeded: ' + fog.drawCalls);
             assert.ok((await stat(file)).size > 20000);
           } finally {
             const clear = await page.evaluate(() => window.chroniclesSmokeSolarFrame('noon'));
