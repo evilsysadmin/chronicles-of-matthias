@@ -2,6 +2,7 @@
 // production Three.js scene builder, never a hand-drawn approximation.
 // Staging authentication is deliberately not required for these captures.
 import * as THREE from 'three';
+import { sampleSwordhavenFramebuffer } from './swordhaven-framebuffer.mjs';
 import swordhaven from '../src/chronicles/maps/swordhaven-first-book.json';
 import { buildChroniclesCampaignExterior } from '../src/chronicles/chroniclesCampaignExterior3D.js';
 import { chroniclesFirstPersonFov } from '../src/chroniclesOfMatthiasThree.js';
@@ -294,17 +295,7 @@ try {
 
   // Confirm an actual WebGL framebuffer was drawn, not a blank canvas
   // surrounded by the HTML fixture. Screenshots remain the visual oracle.
-  const gl = renderer.getContext();
-  const sample = new Uint8Array(4);
-  const distinct = new Set();
-  for (let row = 1; row <= 7; row += 1) {
-    for (let col = 1; col <= 9; col += 1) {
-      const x = Math.floor(gl.drawingBufferWidth * col / 10);
-      const y = Math.floor(gl.drawingBufferHeight * row / 8);
-      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sample);
-      distinct.add(Array.from(sample.slice(0, 3)).join(','));
-    }
-  }
+  const distinct = sampleSwordhavenFramebuffer(renderer.getContext());
   const skyDome = scene.getObjectByName('swordhaven-sky-dome');
   const skyPanorama = skyDome?.getObjectByName('chronicles-sky-cloud-panorama');
   const skyClouds = Array.from({ length: coarsePointer ? 4 : 8 },
