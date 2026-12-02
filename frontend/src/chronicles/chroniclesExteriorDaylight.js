@@ -147,8 +147,8 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
   const panorama = dome.getObjectByName('chronicles-sky-cloud-panorama');
   const panoramaMaterial = panorama?.material;
   const highlandMassif = dome.getObjectByName('chronicles-terra-highland-massif')?.material;
-  const distantRidge = dome.getObjectByName('chronicles-banner-distant-ridge')?.material
-    ?? highlandMassif;
+  const bannerRidge = dome.getObjectByName('chronicles-banner-distant-ridge')?.material;
+  const distantRidge = bannerRidge ?? highlandMassif;
   const ridgeDay = new THREE.Color(highlandMassif ? 0x879dac : 0x9eb8b6);
   const ridgeNight = new THREE.Color(0x202e42);
   // Banner Road's broad meadow exposes far more sky than a town street.
@@ -345,6 +345,12 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
         distantRidge.color.copy(ridgeNight).lerp(ridgeDay, daylight)
           .lerp(blendedHorizon, cloudiness * 0.22)
           .lerp(fogTint || blendedHorizon, fogStrength * 0.85);
+        // The distant C3 woodland ridge should recede into dense fog,
+        // not remain an opaque silhouette merely recoloured to match it.
+        // Preserve the clear-day crest and leave other biomes untouched.
+        if (bannerRidge && bannerRoadSky) {
+          bannerRidge.opacity = 1 - 0.45 * THREE.MathUtils.smoothstep(fogStrength, 0.05, 0.85);
+        }
       }
       // Anchor dusk/dawn color to the actual seasonal sun azimuth, not
       // the camera heading. Cloud cover softens the amber/rose twilight.

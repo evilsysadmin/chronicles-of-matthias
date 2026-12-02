@@ -580,6 +580,40 @@ describe('Terra solar cycle', () => {
     expect(other.dome.getObjectByName(clouds.name).material.opacity).toBeCloseTo(baseline * horizonTransmission, 6);
   });
 
+  it('reversibly fades the C3 ridge during actual fog without affecting other regions', () => {
+    const { scene, dome, renderer } = outdoors();
+    const region = { mapId: 'banner-road-first-book', regionKind: 'wilderness' };
+    const ridge = createBannerRoadDistantRidge();
+    dome.add(ridge);
+    const cycle = createChroniclesExteriorDaylight(scene, renderer, region);
+    let fogMinute;
+    for (let t = 0; t < 90 * 1440 && fogMinute === undefined; t += 60) {
+      if (chroniclesRegionalWeatherTransition({ ...region, worldMinutes: t }).fog > 0.55) fogMinute = t;
+    }
+    expect(fogMinute).toBeDefined();
+    const fog = chroniclesRegionalWeatherTransition({ ...region, worldMinutes: fogMinute }).fog;
+    const expected = 1 - 0.45 * THREE.MathUtils.smoothstep(fog, 0.05, 0.85);
+    cycle.sync(2205);
+    expect(ridge.material.opacity).toBe(1);
+    cycle.sync(fogMinute);
+    expect(ridge.material.opacity).toBeCloseTo(expected, 6);
+    expect(ridge.material.opacity).toBeLessThan(0.7);
+    cycle.sync(2205);
+    expect(ridge.material.opacity).toBe(1);
+    cycle.sync(fogMinute);
+    expect(ridge.material.opacity).toBeCloseTo(expected, 6);
+    const other = outdoors();
+    const otherRidge = createBannerRoadDistantRidge();
+    otherRidge.name = 'chronicles-terra-highland-massif';
+    other.dome.add(otherRidge);
+    createChroniclesExteriorDaylight(other.scene, other.renderer, { ...region, regionKind: 'outdoor' }).sync(fogMinute);
+    expect(otherRidge.material.opacity).toBe(1);
+    ridge.geometry.dispose();
+    ridge.material.dispose();
+    otherRidge.geometry.dispose();
+    otherRidge.material.dispose();
+  });
+
   it('attenuates daylight and shortens existing fog without adding objects, reversible on save restore', () => {
     const { scene, sun, hemi, renderer } = outdoors();
     const baselineFogNear = scene.fog.near;
