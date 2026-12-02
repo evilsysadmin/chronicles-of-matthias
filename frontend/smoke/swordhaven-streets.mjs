@@ -293,7 +293,10 @@ try {
   // Keep visual evidence for the user's exact (10,13) Banner Road approach.
   // This invokes the production exterior builder, not a screenshot mock.
   // Two frames add only a small bounded workload to the existing smoke.
-  for (const width of [390, 1280]) {
+  // CI already runs the stronger dedicated Banner Road fixture first.
+  // Standalone runs retain both approach captures by default.
+  const approachWidths = process.env.CHRONICLES_REUSE_BANNER_EVIDENCE === '1' ? [] : [390, 1280];
+  for (const width of approachWidths) {
     const height = width === 1280 ? 800 : 844;
     const context = await browser.newContext({
       viewport: { width, height }, deviceScaleFactor: 1,
