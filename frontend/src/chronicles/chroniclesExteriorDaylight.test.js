@@ -528,6 +528,36 @@ describe('Terra solar cycle', () => {
     expect(clouds.material.opacity).toBeGreaterThan(0.64);
   });
 
+  it('attenuates only the Banner Road extra panorama opacity during real fog transitions', () => {
+    const { scene, dome, renderer } = outdoors();
+    const region = { mapId: 'banner-road-first-book', regionKind: 'wilderness' };
+    const cycle = createChroniclesExteriorDaylight(scene, renderer, region);
+    const clouds = dome.getObjectByName('chronicles-sky-cloud-panorama');
+    let transition;
+    // Find an actual deterministic daytime fog transition, not a mocked weather value.
+    for (let t = 0; t < 90 * 1440 && transition === undefined; t += 10) {
+      const w = chroniclesRegionalWeatherTransition({ ...region, worldMinutes: t });
+      if (w.fog > 0.15 && w.clouds < 0.48
+          && chroniclesExteriorDaylightProfile(t).daylight > 0.5) transition = t;
+    }
+    expect(transition).toBeDefined();
+    const w = chroniclesRegionalWeatherTransition({ ...region, worldMinutes: transition });
+    const daylight = chroniclesExteriorDaylightProfile(transition).daylight;
+    const clear = 1 - THREE.MathUtils.smoothstep(w.clouds, 0.08, 0.48);
+    const fogFactor = 1 - THREE.MathUtils.smoothstep(w.fog, 0.05, 0.45);
+    const baseline = 0.11 + w.clouds * 0.79 + 0.24 * clear * daylight;
+    cycle.sync(transition);
+    expect(clouds.material.opacity).toBeCloseTo(baseline + 0.32 * clear * daylight * fogFactor, 6);
+    expect(clouds.material.opacity).toBeLessThan(baseline + 0.32 * clear * daylight);
+    cycle.sync(2205);
+    expect(clouds.material.opacity).toBeGreaterThan(0.64);
+    cycle.sync(transition);
+    expect(clouds.material.opacity).toBeCloseTo(baseline + 0.32 * clear * daylight * fogFactor, 6);
+    const other = outdoors();
+    createChroniclesExteriorDaylight(other.scene, other.renderer, { ...region, regionKind: 'outdoor' }).sync(transition);
+    expect(other.dome.getObjectByName(clouds.name).material.opacity).toBeCloseTo(baseline, 6);
+  });
+
   it('attenuates daylight and shortens existing fog without adding objects, reversible on save restore', () => {
     const { scene, sun, hemi, renderer } = outdoors();
     const baselineFogNear = scene.fog.near;
