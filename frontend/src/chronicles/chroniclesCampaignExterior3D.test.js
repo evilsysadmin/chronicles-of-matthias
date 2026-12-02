@@ -958,9 +958,13 @@ describe('Chronicles file-authored exterior renderer', () => {
     expect(colours.size).toBeGreaterThan(120);
     const greenShades = new Set();
     let greenEdges = 0, hardGreenEdges = 0;
+    let greenCount = 0, greenSum = 0, greenSquared = 0;
     for (let i = 0; i < image.length; i += 4) {
       if (image[i + 1] <= image[i]) continue;
       greenShades.add(image[i + 1]);
+      greenCount++;
+      greenSum += image[i + 1];
+      greenSquared += image[i + 1] ** 2;
       const pixel = i / 4;
       const x = pixel % side, y = Math.floor(pixel / side);
       for (const neighbor of [y * side + (x + 1) % side,
@@ -975,6 +979,11 @@ describe('Chronicles file-authored exterior renderer', () => {
       }
     }
     expect(greenShades.size).toBeGreaterThan(60);
+    // Previously 14.58 green-channel standard deviation; balanced meadow
+    // measures 12.77. Preserve variation without giant contrasting islands.
+    const greenDeviation = Math.sqrt(greenSquared / greenCount - (greenSum / greenCount) ** 2);
+    expect(greenDeviation).toBeGreaterThan(10);
+    expect(greenDeviation).toBeLessThan(13.5);
     expect(greenEdges).toBeGreaterThan(30000);
     // Previous hard sward boundaries affected ~2.95% of green edges.
     // The continuous candidate measures ~0.85%, with room for fine detail.

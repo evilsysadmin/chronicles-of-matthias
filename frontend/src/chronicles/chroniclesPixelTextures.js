@@ -165,10 +165,12 @@ function sample(kind, x, y, size) {
     const dark = (1 - smooth(sward, -0.30, -0.08)) * smooth(moss, -0.01, 0.16);
     const detail = smooth(fine, -0.04, 0.24);
     const base = 0.51 + sward * 0.34 + clover * 0.22 + moss * 0.15
-      + fine * 0.17 + grain * 0.08;
+      + fine * 0.21 + grain * 0.08;
+    // Keep fine grass grain legible inside the broad habitat patches.
+    // Soften the extreme sward/moss blends without changing soil coverage.
     return THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(base, 0.88 + 0.12 * detail, light),
-      0.12 + 0.20 * detail, dark);
+      THREE.MathUtils.lerp(base, 0.88 + 0.12 * detail, light * 0.75),
+      0.12 + 0.20 * detail, dark * 0.75);
   }
   if (kind === 'bannerlimestone') {
     // Staggered pale limestone courses. Subtle mortar, irregular weathering
