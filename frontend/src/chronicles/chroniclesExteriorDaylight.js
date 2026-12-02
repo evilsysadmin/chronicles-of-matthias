@@ -201,6 +201,10 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
       const fogStrength = weather?.fog ?? 0;
       const { daylight, twilight, sunVisible } = profile;
       const clearDaylight = 1 - THREE.MathUtils.smoothstep(cloudiness, 0.08, 0.48);
+      // During a fog-to-clear transition the cloud fraction can clear
+      // before the horizon does. Fade only the C3-specific cloud boost.
+      const clearBannerSky = clearDaylight
+        * (1 - THREE.MathUtils.smoothstep(fogStrength, 0.05, 0.45));
       if (cloudMaterial) {
         // Foreground shelves contribute parallax but no longer dominate
         // the view over the uninterrupted distant cloud panorama.
@@ -208,10 +212,10 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
         // Reveal them at clear midday, but preserve overcast/rain/fog/night
         // and every other map's pre-existing weather-dependent strength.
         cloudMaterial.opacity = 0.19 + cloudiness * 0.50
-          + (bannerRoadSky ? 0.36 * clearDaylight * daylight : 0);
+          + (bannerRoadSky ? 0.36 * clearBannerSky * daylight : 0);
         cloudMaterial.color.copy(cloudNight).lerp(cloudDay, daylight)
           .lerp(cloudStorm, cloudiness * 0.62)
-          .lerp(clearCloudLight, (bannerRoadSky ? 0.24 : 0) * clearDaylight * daylight);
+          .lerp(clearCloudLight, (bannerRoadSky ? 0.24 * clearBannerSky : 0) * daylight);
       }
       if (panoramaMaterial) {
         // A bright, genuinely clear sky still needs a few readable cloud
@@ -226,7 +230,7 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
         // broad veil does not overwhelm the nearer sculpted cloud banks.
         // The base weather/night term and other regions remain unchanged.
         panoramaMaterial.opacity = 0.11 + cloudiness * 0.79
-          + (0.24 + (bannerRoadSky ? 0.32 : 0)) * clearDaylight * daylight;
+          + (0.24 * clearDaylight + (bannerRoadSky ? 0.32 * clearBannerSky : 0)) * daylight;
         panoramaMaterial.color.copy(cloudNight).lerp(cloudDay, daylight)
           .lerp(cloudStorm, cloudiness * 0.62)
           // The procedural atlas already has broken bright crowns and darker
