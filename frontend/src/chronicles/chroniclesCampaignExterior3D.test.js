@@ -1134,14 +1134,24 @@ describe('Chronicles file-authored exterior renderer', () => {
         expect(pigment(along, across)).toEqual(color);
         if (Math.abs(along) <= 2) expect(color).toEqual([1, 1, 1]);
         if (Math.abs(along) >= 5) {
-          expect(pigment(0, along)).toEqual([1, 1, 1]);
+          expect(pigment(0.30, along)).toEqual([1, 1, 1]);
         }
       }
     }
     expect(darkest).toBeLessThan(0.94);
     expect(brightest).toBeGreaterThan(1.08);
+    // The central strip is intermittent, muted and absent at the crossing.
+    const centerSamples = Array.from({ length: 161 }, (_, i) => pigment(0, 5 + i * 0.2));
+    expect(centerSamples.some(rgb => rgb[1] > 1.035 && rgb[0] < 0.96)).toBe(true);
+    expect(centerSamples.some(rgb => rgb.every(value => value === 1))).toBe(true);
+    expect(pigment(0, 0)).toEqual([1, 1, 1]);
+    for (const rgb of centerSamples) {
+      expect(rgb[0]).toBeGreaterThanOrEqual(0.94 - 1e-8);
+      expect(rgb[1]).toBeLessThanOrEqual(1.045 + 1e-8);
+      expect(rgb[2]).toBeGreaterThanOrEqual(0.92 - 1e-8);
+    }
     for (let seam = -42; seam <= 42; seam += 4) {
-      for (const across of [-1.32, -0.66, 0.66, 1.32]) {
+      for (const across of [-1.32, -0.66, 0, 0.66, 1.32]) {
         const a = pigment(across, seam - 0.00001);
         const b = pigment(across, seam + 0.00001);
         a.forEach((value, i) => expect(value).toBeCloseTo(b[i], 4));
@@ -1240,7 +1250,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     const road = build(bannerRoadFirstBook), other = build(terraC4);
     expect(road).toBeInstanceOf(THREE.InstancedMesh);
     expect(road.material.map).toBe(chroniclesPixelTexture('bannertrack'));
-    expect(road.material.customProgramCacheKey()).toBe('chronicles-c3-cart-wear-erosion-v131:chronicles-c3-bend-width-v102');
+    expect(road.material.customProgramCacheKey()).toBe('chronicles-c3-cart-wear-erosion-v132:chronicles-c3-bend-width-v102');
     expect(other.material.customProgramCacheKey()).not.toContain('chronicles-c3-bend-width-v102');
     const shader = {
       vertexShader: THREE.ShaderLib.standard.vertexShader,
@@ -1261,6 +1271,7 @@ describe('Chronicles file-authored exterior renderer', () => {
     // screenshot capture do not guarantee this fragment shader compiles.
     expect(shader.fragmentShader).not.toMatch(/\bfloat\s+patch\b/);
     expect(shader.fragmentShader).toContain('float erosionPatch =');
+    expect(shader.fragmentShader).toContain('vec3(-0.06, 0.045, -0.08) * centerPatina');
     expect(shader.vertexShader).toContain('#include <begin_vertex>');
     expect(shader.fragmentShader).toContain('#include <color_fragment>');
     const stock = { vertexShader: THREE.ShaderLib.standard.vertexShader,
