@@ -92,8 +92,12 @@ export function createChroniclesSkyCloudPanorama(coarsePointer = false, { woodla
         // High wisps stay thinner than the lower cumulus bodies, with
         // a smooth altitude transition rather than a second painted shelf.
         const highWisp = smooth(0.84, 0.91, v);
+        // The isolated panorama framebuffer revealed dark vertical veils
+        // beneath the clear-day cloud shelf. Thin only the low atmosphere;
+        // the higher billows and periodic longitude field remain intact.
+        const lowVeil = 1 - smooth(0.57, 0.68, v);
         const alpha = THREE.MathUtils.lerp(coverage, Math.min(0.92, sculpted), body)
-          * (1 - 0.30 * highWisp);
+          * (1 - 0.30 * highWisp) * (1 - 0.45 * lowVeil);
         // Brighter tops, cooler bases; the existing weather-aware material
         // still tints and attenuates the entire atlas throughout the day.
         const crest = crown * (0.45 + 0.55 * billow);
