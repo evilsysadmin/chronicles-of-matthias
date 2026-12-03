@@ -398,7 +398,13 @@ function sample(kind, x, y, size) {
   // leaves: clumped needles with dark gaps.
   const clump = valueNoise(x, y, size, 8, 23) - 0.5;
   const needle = hash(x, Math.floor(y / 2), 25) - 0.5;
-  return 0.5 + clump * 0.9 + needle * 0.35;
+  // C3 broadleaf crowns and shrubs share a small diagonal, periodic leaf
+  // detail field. Break up round mottled patches without a larger atlas,
+  // more runtime samples or a new contrast/brightness envelope.
+  const leafDetail = kind === 'woodlandleaves'
+    ? 0.20 * (valueNoise((x + y) % size, y, size, 11, 213) - 0.5)
+    : 0;
+  return 0.5 + clump * 0.9 + needle * 0.35 + leafDetail;
 }
 
 const cache = new Map();
