@@ -273,6 +273,36 @@ export function chroniclesOrganicRockGeometry({ coarsePointer = false, weathered
   return geometry;
 }
 
+// C3's exposed boulders read as round potatoes at walking eye level.
+// Keep the buried lower half and horizontal extent, but erode the crown
+// into an asymmetric low cap using the existing 20/80-triangle geometry.
+export function chroniclesBannerBoulderGeometry({ coarsePointer = false } = {}) {
+  const geometry = chroniclesOrganicRockGeometry({ coarsePointer });
+  const positions = geometry.getAttribute('position');
+  const normals = geometry.getAttribute('normal');
+  const normal = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+    if (y <= 0) continue;
+    const erosion = 0.24 + 0.09 * Math.sin(x * 3.2 + z * 2.4);
+    // Quadratic compression joins the untouched equator smoothly.
+    positions.setY(i, y - erosion * y * y);
+    const slope = 1 - 2 * erosion * y;
+    const dx = -0.288 * Math.cos(x * 3.2 + z * 2.4) * y * y;
+    const dz = -0.216 * Math.cos(x * 3.2 + z * 2.4) * y * y;
+    // Inverse transpose of the local deformation Jacobian.
+    normal.fromBufferAttribute(normals, i);
+    const ny = normal.y / slope;
+    normal.set(normal.x - dx * ny, ny, normal.z - dz * ny).normalize();
+    normals.setXYZ(i, normal.x, normal.y, normal.z);
+  }
+  positions.needsUpdate = true;
+  normals.needsUpdate = true;
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 /**
  * B2's low, stratified heath stones replace only the silhouette of the
  * original boulder mesh. The v69 camera still read the shared near rocks
@@ -1989,8 +2019,9 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
       roundedRock(0xa69b88, { vertexColors: true, flatShading: true })],
     boulder: () => [brezalBackdrop
       ? chroniclesBrezalStoneGeometry({ coarsePointer })
-      : chroniclesOrganicRockGeometry({ coarsePointer,
-        weatheredHighland: naturalHighlands }), roundedRock(0xd8d2c4, {
+      : woodland ? chroniclesBannerBoulderGeometry({ coarsePointer })
+        : chroniclesOrganicRockGeometry({ coarsePointer,
+          weatheredHighland: naturalHighlands }), roundedRock(0xd8d2c4, {
         flatShading: coarsePointer || brezalBackdrop,
       })],
     boulderDark: () => biome === 'ash'
