@@ -105,6 +105,7 @@ describe('Seamless Terra cloud panorama', () => {
     expect(shaped.geometry.index.count).toBe(old.geometry.index.count);
     let brighter = 0, stronger = 0, weaker = 0, preserved = 0;
     let mistChanges = 0, transparentChanges = 0, excessAlpha = 0;
+    let mistOriginal = 0, mistRevised = 0;
     let highOriginal = 0, highRevised = 0;
     for (let y = 0; y < height; y++) {
       const v = y / (height - 1);
@@ -114,9 +115,14 @@ describe('Seamless Terra cloud panorama', () => {
         const i = (y * width + x) * 4;
         const alpha = original.data[i + 3], next = revised.data[i + 3];
         if (v <= 0.57) {
-          for (let channel = 0; channel < 4; channel++) {
+          // Attenuate only low-altitude alpha. The old RGB pigments,
+          // empty sky and wrapped seam remain exact; allow byte rounding.
+          for (let channel = 0; channel < 3; channel++) {
             if (revised.data[i + channel] !== original.data[i + channel]) mistChanges++;
           }
+          expect(Math.abs(next - 0.55 * alpha)).toBeLessThanOrEqual(1);
+          mistOriginal += alpha;
+          mistRevised += next;
           preserved++;
         }
         if (v >= 0.91) {
@@ -132,6 +138,9 @@ describe('Seamless Terra cloud panorama', () => {
       }
     }
     expect(mistChanges).toBe(0);
+    expect(mistOriginal).toBeGreaterThan(0);
+    expect(mistRevised / mistOriginal).toBeGreaterThan(0.52);
+    expect(mistRevised / mistOriginal).toBeLessThan(0.58);
     expect(highOriginal).toBeGreaterThan(0);
     expect(highRevised).toBeGreaterThan(0);
     expect(highRevised).toBeLessThan(highOriginal);
