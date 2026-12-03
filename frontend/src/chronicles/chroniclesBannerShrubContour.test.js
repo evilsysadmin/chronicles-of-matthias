@@ -4,13 +4,15 @@ import { chroniclesBannerShrubContour, chroniclesLayeredShrubGeometry,
 
 describe('Banner Road scalloped shrub silhouettes', () => {
   it('preserves the grounded skirt and makes only bounded inward recesses', () => {
-    let low = 1, high = 0;
+    let low = 1, high = 0, minLift = Infinity, maxLift = 0;
     for (let x = -1.2; x <= 1.2; x += 0.1) {
       for (let z = -1.2; z <= 1.2; z += 0.1) {
         expect(chroniclesBannerShrubContour(x, -0.5, z)).toEqual([x, -0.5, z]);
         const [px, py, pz] = chroniclesBannerShrubContour(x, 0.14, z);
-        expect(py - 0.14).toBeGreaterThanOrEqual(0.0605 - 1e-8);
-        expect(py - 0.14).toBeLessThanOrEqual(0.11 + 1e-8);
+        expect(py - 0.14).toBeGreaterThanOrEqual(0.077 - 1e-8);
+        expect(py - 0.14).toBeLessThanOrEqual(0.22 + 1e-8);
+        minLift = Math.min(minLift, py - 0.14);
+        maxLift = Math.max(maxLift, py - 0.14);
         const middle = chroniclesBannerShrubContour(x, -0.16, z)[1];
         // Mid-shoulder lift is bounded and the crest rises more.
         expect(middle + 0.16).toBeGreaterThan(0);
@@ -18,13 +20,14 @@ describe('Banner Road scalloped shrub silhouettes', () => {
         const radius = Math.hypot(x, z);
         if (radius < 0.01) continue;
         const ratio = Math.hypot(px, pz) / radius;
-        expect(ratio).toBeGreaterThanOrEqual(0.81 - 1e-8);
+        expect(ratio).toBeGreaterThanOrEqual(0.76 - 1e-8);
         expect(ratio).toBeLessThanOrEqual(1 + 1e-8);
         low = Math.min(low, ratio);
         high = Math.max(high, ratio);
       }
     }
-    expect(high - low).toBeGreaterThan(0.16);
+    expect(high - low).toBeGreaterThan(0.20);
+    expect(maxLift - minLift).toBeGreaterThan(0.12);
   });
 
   it.each([true, false])('reuses the exact original shrub topology and soil contact (coarse=%s)', coarsePointer => {
@@ -56,7 +59,7 @@ describe('Banner Road scalloped shrub silhouettes', () => {
         expect(p.getX(i)).toBeCloseTo(px, 6);
         expect(p.getY(i)).toBeCloseTo(py, 6);
         expect(py - y).toBeGreaterThanOrEqual(0);
-        expect(py - y).toBeLessThanOrEqual(0.11 + 1e-8);
+        expect(py - y).toBeLessThanOrEqual(0.22 + 1e-8);
         expect(p.getZ(i)).toBeCloseTo(pz, 6);
         expect(uv.getX(i)).toBe(piece.getAttribute('uv').getX(j));
         expect(uv.getY(i)).toBe(piece.getAttribute('uv').getY(j));
