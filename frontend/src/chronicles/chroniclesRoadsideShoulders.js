@@ -73,6 +73,32 @@ export function applyBannerRoadBend(material) {
   material.customProgramCacheKey = () => cache + ':chronicles-c3-bend-width-v102';
 }
 
+// Three's CPU bounds do not include the shader's lateral bend and width
+// variation. Expand once after all instance transforms have been installed.
+// Each vertex moves on only one horizontal axis, by at most .24 + .12 *
+// its transverse coordinate. Use per-instance AABBs for a conservative
+// bound without disabling frustum culling or changing collision geometry.
+export function padBannerRoadBendBounds(mesh) {
+  mesh.geometry.computeBoundingBox();
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
+  const matrix = new THREE.Matrix4();
+  const bounds = new THREE.Box3();
+  let transverse = 0;
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    bounds.copy(mesh.geometry.boundingBox).applyMatrix4(matrix);
+    transverse = Math.max(transverse, Math.min(
+      Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x)),
+      Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z)),
+    ));
+  }
+  const pad = 0.24 + 0.12 * transverse + 1e-5;
+  mesh.boundingBox.expandByVector(new THREE.Vector3(pad, 0, pad));
+  mesh.boundingSphere.radius += pad;
+  return pad;
+}
+
 function hash(x, y, salt = 0) {
   let n = Math.imul(x + 374761393 + salt * 668265263, 0x27d4eb2d)
     ^ Math.imul(y + 668265263, 0x165667b1);
@@ -290,5 +316,6 @@ export function createBannerRoadShoulders({
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;
+  padBannerRoadBendBounds(mesh);
   return mesh;
 }
