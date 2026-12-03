@@ -2174,10 +2174,16 @@ export function chroniclesBannerTreeCrownProfile(x, y, scale, pale, gateway = fa
     return { family: 'young', span: 0.78 + 0.22 * growth,
       height: 1.26 - 0.20 * growth, depth: 0.83 + 0.17 * growth };
   }
+  // Mature trees also vary within each species, rather than repeating
+  // a fixed silhouette along the woodland horizon. Broader crowns are
+  // lower; narrower crowns are taller. Never widen the former footprint.
+  const maturity = noise(x, y, 1583);
   if (pale) {
-    return { family: 'upright', span: 0.91, height: 1.10, depth: 0.92 };
+    return { family: 'upright', span: 0.83 + 0.08 * maturity,
+      height: 1.10 + 0.16 * (1 - maturity), depth: 0.84 + 0.08 * maturity };
   }
-  return { family: 'spreading', span: 1.09, height: 0.94, depth: 1.06 };
+  return { family: 'spreading', span: 0.97 + 0.12 * maturity,
+    height: 0.94 + 0.20 * (1 - maturity), depth: 0.94 + 0.12 * maturity };
 }
 
 // Existing blocked-cell shrubs read as repeated oval cushions. Vary their
