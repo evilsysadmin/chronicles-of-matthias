@@ -2039,7 +2039,7 @@ describe('Terra scenery', () => {
       [true, 0.83, 0.91, 1.10, 1.26, 0.84, 0.92],
       [false, 0.97, 1.09, 0.94, 1.14, 0.94, 1.06],
     ]) {
-      const adult = Array.from({ length: 10 }, (_, i) => profile(i + 1, 8, 1, pale));
+      const adult = Array.from({ length: 18 }, (_, i) => profile(i + 1, 8, 1, pale));
       for (const [i, tree] of adult.entries()) {
         expect(tree).toEqual(profile(i + 1, 8, 1, pale));
         expect(tree.span).toBeGreaterThanOrEqual(minSpan - 1e-8);
