@@ -435,6 +435,57 @@ describe('Terra solar cycle', () => {
     expect(colors.getX(sample) - colors.getZ(sample)).toBeGreaterThan(old.r - old.b + 0.025);
   });
 
+  it('joins clear C3 sky to ground haze without tinting its high sky or other maps', () => {
+    const compare = mapId => {
+      const region = { mapId, regionKind: 'wilderness' };
+      const a = outdoors(), b = outdoors();
+      b.scene.fog.color.setHex(0x839da0);
+      const minute = 2205;
+      const profile = chroniclesExteriorDaylightProfile(minute);
+      const weather = chroniclesRegionalWeatherTransition({ ...region, worldMinutes: minute });
+      if (mapId === 'banner-road-first-book') {
+        expect(profile.daylight).toBeGreaterThan(0.99);
+        expect(weather.fog).toBe(0);
+        expect(weather.clouds).toBeLessThan(0.08);
+      }
+      createChroniclesExteriorDaylight(a.scene, a.renderer, region).sync(minute);
+      createChroniclesExteriorDaylight(b.scene, b.renderer, region).sync(minute);
+      const positions = a.dome.geometry.getAttribute('position');
+      const ac = a.dome.geometry.getAttribute('color'), bc = b.dome.geometry.getAttribute('color');
+      const direction = new THREE.Vector3();
+      const sun = new THREE.Vector3(profile.sun.x, profile.sun.y, profile.sun.z);
+      let low = 0, high = 0, maxDifference = 0;
+      for (let i = 0; i < positions.count; i++) {
+        direction.fromBufferAttribute(positions, i).normalize();
+        const delta = new THREE.Vector3().fromBufferAttribute(ac, i)
+          .sub(new THREE.Vector3().fromBufferAttribute(bc, i));
+        if (mapId === 'banner-road-first-book') {
+          const veil = 0.30 * THREE.MathUtils.smoothstep(profile.daylight, 0.90, 1)
+            * (1 - profile.twilight)
+            * (1 - THREE.MathUtils.smoothstep(direction.y, 0, 0.36));
+          const glow = Math.max(0, direction.dot(sun)) ** 30 * 0.54 * profile.daylight;
+          const expected = new THREE.Vector3(
+            a.scene.fog.color.r - b.scene.fog.color.r,
+            a.scene.fog.color.g - b.scene.fog.color.g,
+            a.scene.fog.color.b - b.scene.fog.color.b,
+          ).multiplyScalar(veil * (1 - glow));
+          expect(delta.distanceTo(expected)).toBeLessThan(1e-5);
+        }
+        if (Math.abs(direction.y) < 0.01) low = Math.max(low, delta.length());
+        if (direction.y >= 0.36) high = Math.max(high, delta.length());
+        maxDifference = Math.max(maxDifference, delta.length());
+      }
+      return { low, high, maxDifference, fog: weather.fog };
+    };
+    const banner = compare('banner-road-first-book');
+    expect(banner.low).toBeGreaterThan(0.05);
+    expect(banner.high).toBe(0);
+    // A non-foggy sample in the generic fixture is unaffected by fog tint.
+    const other = compare('terra-c4');
+    if (other.fog === 0) expect(other.maxDifference).toBe(0);
+    else expect(other.high).toBeLessThan(0.02);
+  });
+
   it('applies woodland contrast to actual light objects, without drift or extra lights', () => {
     const { scene, sun, hemi, renderer } = outdoors();
     const region = { mapId: 'banner-road-first-book', regionKind: 'wilderness' };

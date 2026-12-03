@@ -378,7 +378,17 @@ export function createChroniclesExteriorDaylight(scene, renderer, region = {}) {
           clamp01(twilightStrength * Math.pow(facingSun, 3) * roseBand * 0.50));
         color.lerp(twilightAmber,
           clamp01(twilightStrength * Math.pow(facingSun, 7) * amberBand * 0.81));
-        // Midday retains the original blue gradient and localized solar glow.
+        // Clear midday haze connects distant vegetation to the sky even
+        // without a regional fog event. Leave the zenith, twilight, night
+        // and all other maps untouched; no new layer or draw call.
+        if (bannerRoadSky && fogTint) {
+          const veil = 0.30 * clearBannerSky
+            * THREE.MathUtils.smoothstep(daylight, 0.90, 1)
+            * (1 - twilight)
+            * (1 - THREE.MathUtils.smoothstep(direction.y, 0, 0.36));
+          color.lerp(fogTint, veil);
+        }
+        // Retain the localized solar glow.
         color.lerp(warm, clamp01(glow * daylight));
         // A shallow atmospheric veil connects roof-level distance fog to
         // the cloud mist. Zenith and high cloud silhouettes stay legible.
