@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { chroniclesBrezalVergeRelief, chroniclesBannerRoadGroveOffset, chroniclesBannerTreeCrownProfile, chroniclesBannerMeadowEdge } from './chroniclesTerraScenery.js';
 import { describe, expect, it } from 'vitest';
-import { chroniclesBannerRoadFlowerCells, TERRA_SCENERY_MARGIN, chroniclesBannerRoadBackdropScale, chroniclesBannerRoadCanopyRhythm, chroniclesBannerRoadGatewayGrove, chroniclesBannerRoadWoodlineRoot, chroniclesBannerRoadBrackenCell, buildTerraScenery, chroniclesOrganicRockGeometry, chroniclesOrganicCanopyGeometry, chroniclesLayeredCanopyGeometry, chroniclesWoodlandLeafMassGeometry, chroniclesLayeredShrubGeometry, chroniclesBranchingTrunkGeometry, chroniclesMeadowGrassGeometry, chroniclesMeadowSedgeGeometry, chroniclesForestHerbGeometry, chroniclesMeadowWildflowersGeometry, chroniclesWoodlandUnderstoryGeometry, chroniclesMeadowMicroreliefGeometry, chroniclesFallenWoodGeometry, chroniclesBrezalHeatherGeometry, chroniclesTerraSceneryBiomes } from './chroniclesTerraScenery.js';
+import { chroniclesBannerRoadFlowerCells, TERRA_SCENERY_MARGIN, chroniclesBannerRoadBackdropScale, chroniclesBannerRoadCanopyRhythm, chroniclesBannerRoadGatewayGrove, chroniclesBannerRoadWoodlineRoot, chroniclesBannerRoadBrackenCell, buildTerraScenery, chroniclesOrganicRockGeometry, chroniclesBannerBoulderGeometry, chroniclesOrganicCanopyGeometry, chroniclesLayeredCanopyGeometry, chroniclesWoodlandLeafMassGeometry, chroniclesLayeredShrubGeometry, chroniclesBranchingTrunkGeometry, chroniclesMeadowGrassGeometry, chroniclesMeadowSedgeGeometry, chroniclesForestHerbGeometry, chroniclesMeadowWildflowersGeometry, chroniclesWoodlandUnderstoryGeometry, chroniclesMeadowMicroreliefGeometry, chroniclesFallenWoodGeometry, chroniclesBrezalHeatherGeometry, chroniclesTerraSceneryBiomes } from './chroniclesTerraScenery.js';
 import { chroniclesMapById } from './chroniclesMapCatalog.js';
 import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
 
@@ -2660,6 +2660,41 @@ describe('Terra scenery', () => {
     }
     expect(rocks.geometry.getAttribute('position').count)
       .toBe(baseline.geometry.getAttribute('position').count);
+  });
+
+  it.each([false, true])('erodes only C3 boulder crowns and preserves buried roots (coarse=%s)', coarsePointer => {
+    const source = chroniclesOrganicRockGeometry({ coarsePointer });
+    const stone = chroniclesBannerBoulderGeometry({ coarsePointer });
+    const repeat = chroniclesBannerBoulderGeometry({ coarsePointer });
+    const p = stone.getAttribute('position'), old = source.getAttribute('position');
+    const n = stone.getAttribute('normal'), oldN = source.getAttribute('normal');
+    expect(p.count).toBe(old.count);
+    expect(p.array).toEqual(repeat.getAttribute('position').array);
+    expect(n.array).toEqual(repeat.getAttribute('normal').array);
+    let eroded = 0;
+    for (let i = 0; i < p.count; i++) {
+      expect(p.getX(i)).toBe(old.getX(i));
+      expect(p.getZ(i)).toBe(old.getZ(i));
+      if (old.getY(i) <= 0) {
+        expect(p.getY(i)).toBe(old.getY(i));
+        expect(new THREE.Vector3().fromBufferAttribute(n, i))
+          .toEqual(new THREE.Vector3().fromBufferAttribute(oldN, i));
+      } else {
+        expect(p.getY(i)).toBeGreaterThan(0);
+        expect(p.getY(i)).toBeLessThanOrEqual(old.getY(i));
+        expect(new THREE.Vector3().fromBufferAttribute(n, i).length()).toBeCloseTo(1, 6);
+        if (old.getY(i) - p.getY(i) > 0.06) eroded++;
+      }
+    }
+    source.computeBoundingBox();
+    expect(stone.boundingBox.min.y).toBe(source.boundingBox.min.y);
+    expect(stone.boundingBox.max.y).toBeLessThan(source.boundingBox.max.y - 0.08);
+    expect(eroded).toBeGreaterThan(0);
+    const map = chroniclesMapById('banner-road-first-book');
+    const scene = buildTerraScenery({ grid: map.grid, center: { x: 10, y: 7 }, biome: map.biome, mapId: map.id, coarsePointer });
+    expect(scene.getObjectByName('chronicles-terra-boulder').geometry.getAttribute('position').array)
+      .toEqual(p.array);
+    [source, stone, repeat].forEach(geometry => geometry.dispose());
   });
 
   it('smooths jagged boulders at full quality while keeping an inexpensive mobile mesh', () => {
