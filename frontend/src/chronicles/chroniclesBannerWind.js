@@ -1,3 +1,6 @@
+// Track installed meshes without retaining disposed scenes.
+const windMeshes = new WeakSet();
+
 // One phase uniform per existing grass material, updated only when Three
 // renders that batch. No timers, scene traversal per frame, or CPU matrix
 // updates. Reduced-motion users keep the original static silhouettes.
@@ -8,6 +11,7 @@ export function applyChroniclesBannerWind(mesh, {
 } = {}) {
   if (!mesh?.isInstancedMesh || !mesh.material || mesh.castShadow) return false;
   if (cloth && !mesh.geometry.getAttribute('clothFlex')) return false;
+  if (windMeshes.has(mesh)) return false;
   const material = mesh.material;
   const phase = { value: 0 };
   const strength = { value: 0 };
@@ -51,6 +55,7 @@ export function applyChroniclesBannerWind(mesh, {
   mesh.computeBoundingSphere();
   if (mesh.boundingSphere) mesh.boundingSphere.radius += cloth ? 0.22 : 0.10;
   material.needsUpdate = true;
+  windMeshes.add(mesh);
   return true;
 }
 
