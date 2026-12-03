@@ -85,6 +85,12 @@ export function createBannerCitySkyline({ grid, center, coarsePointer = false })
   for (const x of [-3.6, -1.2, 1.2, 3.6]) {
     box(0.20, 0.78, 0.045, x, 7.05, 0.86, '#515b60');
   }
+  // A shallow dressed-stone stringcourse separates the defensive upper
+  // storeys from the curtain-wall level. Keep both bands on the existing
+  // tower shafts, above the merlons and below the upper arrow slits.
+  for (const [x, y] of [[-7.4, 8.86], [7.9, 8.86]]) {
+    box(3.24, 0.18, 2.84, x, y, 0, '#c6c2b0');
+  }
   const geometry = mergeGeometries(parts);
   parts.forEach(part => part.dispose());
   geometry.computeBoundingBox();
