@@ -4,6 +4,7 @@ import { chroniclesMapById } from './chroniclesMapCatalog.js';
 import { buildChroniclesCampaignExterior } from './chroniclesCampaignExterior3D.js';
 import {
   chroniclesRoadsideShoulderGeometry, createBannerRoadShoulders, chroniclesBannerVergeHabitat,
+  chroniclesBannerRoadBend, chroniclesBannerRoadWidthScale, padBannerRoadBendBounds,
 } from './chroniclesRoadsideShoulders.js';
 
 const map = chroniclesMapById('banner-road-first-book');
@@ -358,6 +359,51 @@ describe('Banner Road organic grass/earth shoulders', () => {
     expect(outer.some(([r, g]) => r > g)).toBe(true);
     expect(outer.some(([r, g]) => g > r)).toBe(true);
     geometry.dispose();
+  });
+
+  it.each([true, false])('keeps every shader-deformed road and shoulder vertex inside CPU culling bounds (coarse=%s)', coarsePointer => {
+    const scene = new THREE.Scene();
+    buildChroniclesCampaignExterior(scene, { coarsePointer, scenePlan: {
+      id: map.id, mapId: map.id, regionKind: 'wilderness', biome: map.biome,
+      grid: map.grid, width: map.grid[0].length, height: map.grid.length,
+      center, content: [], scenery: [],
+    } });
+    for (const name of ['chronicles-campaign-road', 'chronicles-banner-road-shoulders']) {
+      const mesh = scene.getObjectByName(name);
+      expect(mesh.frustumCulled).toBe(true);
+      expect(mesh.boundingBox).toBeInstanceOf(THREE.Box3);
+      expect(mesh.boundingSphere).toBeInstanceOf(THREE.Sphere);
+      const box = mesh.boundingBox.clone(), sphere = mesh.boundingSphere.clone();
+      const p = mesh.geometry.getAttribute('position');
+      const matrix = new THREE.Matrix4(), v = new THREE.Vector3();
+      let count = 0, moved = 0, maxOverflow = 0;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        for (let j = 0; j < p.count; j++) {
+          v.fromBufferAttribute(p, j).applyMatrix4(matrix);
+          const northSouth = Math.abs(v.z) > Math.abs(v.x);
+          const along = northSouth ? v.z : v.x;
+          const across = northSouth ? v.x : v.z;
+          const phase = northSouth ? 0 : 1.4;
+          const displacement = chroniclesBannerRoadBend(along, phase)
+            + across * (chroniclesBannerRoadWidthScale(along, phase) - 1);
+          if (northSouth) v.x += displacement;
+          else v.z += displacement;
+          if (Math.abs(displacement) > 0.01) moved++;
+          maxOverflow = Math.max(maxOverflow, box.distanceToPoint(v),
+            v.distanceTo(sphere.center) - sphere.radius);
+          count++;
+        }
+      }
+      expect(count).toBeGreaterThan(0);
+      expect(moved).toBeGreaterThan(0);
+      expect(maxOverflow).toBeLessThan(1e-5);
+      const pad = padBannerRoadBendBounds(mesh);
+      expect(pad).toBeGreaterThan(0.24);
+      expect(pad).toBeLessThan(0.65);
+      expect(mesh.boundingBox.equals(box)).toBe(true);
+      expect(mesh.boundingSphere.equals(sphere)).toBe(true);
+    }
   });
 
   it('adds one visual-only batch to Banner Road, not settlements or other biomes', () => {
