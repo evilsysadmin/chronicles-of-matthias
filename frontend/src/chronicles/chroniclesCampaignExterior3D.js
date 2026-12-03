@@ -743,9 +743,13 @@ export function chroniclesBannerRoadErosion(x, z) {
   const rut = 1 - smooth(Math.abs(Math.abs(across) - 0.66), 0.06, 0.30);
   const dry = fade * edge * patch;
   const compact = fade * rut * (1 - patch);
-  return [1 + 0.12 * dry - 0.07 * compact,
-    1 + 0.075 * dry - 0.085 * compact,
-    1 + 0.035 * dry - 0.09 * compact];
+  // Thin, broken olive patina between the wheel lanes, never at the junction.
+  // Reuse the continuous erosion field instead of stamping a repeated stripe.
+  const centerPatina = fade * (1 - smooth(Math.abs(across), 0.09, 0.28))
+    * smooth(patch, 0.45, 0.85);
+  return [1 + 0.12 * dry - 0.07 * compact - 0.06 * centerPatina,
+    1 + 0.075 * dry - 0.085 * compact + 0.045 * centerPatina,
+    1 + 0.035 * dry - 0.09 * compact - 0.08 * centerPatina];
 }
 
 // Soft ambient canopy occlusion across the actual north gateway in C3.
@@ -1085,8 +1089,11 @@ function applyBannerCartWear(material) {
         float rut = 1.0 - smoothstep(0.06, 0.30, abs(abs(across) - 0.66));
         float dry = fade * edge * erosionPatch;
         float compact = fade * rut * (1.0 - erosionPatch);
+        float centerPatina = fade * (1.0 - smoothstep(0.09, 0.28, abs(across)))
+          * smoothstep(0.45, 0.85, erosionPatch);
         return vec3(1.0) + vec3(0.12, 0.075, 0.035) * dry
-          - vec3(0.07, 0.085, 0.09) * compact;
+          - vec3(0.07, 0.085, 0.09) * compact
+          + vec3(-0.06, 0.045, -0.08) * centerPatina;
       }`,
     ).replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb *= chroniclesCartWear(vChroniclesRoadPosition);
@@ -1094,7 +1101,7 @@ function applyBannerCartWear(material) {
       diffuseColor.rgb *= vec3(1.0) - vec3(0.29, 0.23, 0.16)
         * chroniclesGatewayShade(vChroniclesRoadPosition);`);
   };
-  material.customProgramCacheKey = () => 'chronicles-c3-cart-wear-erosion-v131';
+  material.customProgramCacheKey = () => 'chronicles-c3-cart-wear-erosion-v132';
 }
 
 // Low atmospheric pockets among the distant northern tree roots. Both
