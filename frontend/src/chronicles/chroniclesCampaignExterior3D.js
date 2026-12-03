@@ -7,7 +7,7 @@ import {
   createSwordhavenSkyDome, swordhavenGrassTexture, swordhavenSurfaceTexture, swordhavenSurfaceNormalTexture,
 } from './chroniclesSwordhaven3D.js';
 import { chroniclesPixelTexture } from './chroniclesPixelTextures.js';
-import { createBannerRoadShoulders, applyBannerRoadBend } from './chroniclesRoadsideShoulders.js';
+import { createBannerRoadShoulders, applyBannerRoadBend, padBannerRoadBendBounds } from './chroniclesRoadsideShoulders.js';
 import { applyBannerMeadowSurface } from './chroniclesBannerMeadowSurface.js';
 import { createBannerEarthBanks } from './chroniclesBannerEarthBanks.js';
 import { createBannerCitySkyline } from './chroniclesBannerCitySkyline.js';
@@ -1508,6 +1508,7 @@ export function buildChroniclesCampaignExterior(scene, { scenePlan = {}, coarseP
     if (roads.instanceColor) roads.instanceColor.needsUpdate = true;
     roads.name = 'chronicles-campaign-road';
     roads.receiveShadow = true;
+    if (bannerTrail) padBannerRoadBendBounds(roads);
     scene.add(roads);
     // Banner Road: low, irregular groundcover at the grass/paving seam.
     // One instanced batch, no collision mesh and no cover over the lane.
