@@ -625,6 +625,18 @@ describe('Terra scenery', () => {
         expect(pixels[i + 3]).toBe(255);
       }
       expect(used.size).toBeGreaterThan(40);
+      // The additional periodic diagonal detail increases local vertical
+      // variation without lifting the palette envelope or mean luminance.
+      // The former 32x32 atlas measured 8056 summed green-channel delta.
+      let verticalDetail = 0;
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          verticalDetail += Math.abs(pixels[(y * 32 + x) * 4 + 1]
+            - pixels[(((y + 1) % 32) * 32 + x) * 4 + 1]);
+        }
+      }
+      expect(verticalDetail).toBeGreaterThan(8300);
+      expect(verticalDetail).toBeLessThan(9200);
       expect(currentLight / formerLight).toBeGreaterThan(1.10);
       expect(currentLight / formerLight).toBeLessThan(1.65);
       expect(currentLight / ditheredLight).toBeGreaterThan(0.97);
