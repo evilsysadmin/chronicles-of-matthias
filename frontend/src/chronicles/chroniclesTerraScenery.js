@@ -790,10 +790,10 @@ export function chroniclesBannerShrubContour(x, y, z) {
   const shoulder = THREE.MathUtils.smoothstep(y, -0.46, 0.14);
   const field = 0.5 + 0.32 * Math.sin(x * 7.1 + z * 4.6 + y * 3.2)
     + 0.18 * Math.cos(z * 6.7 - x * 3.3);
-  const recess = 1 - 0.19 * shoulder * field;
-  // A modest asymmetric lift gives the flattened leaf masses more volume
-  // without moving their roots or extending them into the road.
-  const crest = 0.11 * shoulder * (0.55 + 0.45 * field);
+  const recess = 1 - 0.24 * shoulder * field;
+  // Taller irregular leaf crests break the cushion-like silhouette visible
+  // at eye height. The skirt stays fixed and the footprint only contracts.
+  const crest = 0.22 * shoulder * (0.35 + 0.65 * field);
   return [x * recess, y + crest, z * recess];
 }
 
