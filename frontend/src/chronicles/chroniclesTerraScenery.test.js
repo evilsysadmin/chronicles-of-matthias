@@ -2033,6 +2033,29 @@ describe('Terra scenery', () => {
 
     expect(profile(4, 8, 1, true)).toMatchObject({ family: 'upright' });
     expect(profile(4, 8, 1, false)).toMatchObject({ family: 'spreading' });
+    // Mature profiles preserve the previous maximum width/depth while
+    // adding a correlated, deterministic height/width variation.
+    for (const [pale, minSpan, maxSpan, minHeight, maxHeight, minDepth, maxDepth] of [
+      [true, 0.83, 0.91, 1.10, 1.26, 0.84, 0.92],
+      [false, 0.97, 1.09, 0.94, 1.14, 0.94, 1.06],
+    ]) {
+      const adult = Array.from({ length: 10 }, (_, i) => profile(i + 1, 8, 1, pale));
+      for (const [i, tree] of adult.entries()) {
+        expect(tree).toEqual(profile(i + 1, 8, 1, pale));
+        expect(tree.span).toBeGreaterThanOrEqual(minSpan - 1e-8);
+        expect(tree.span).toBeLessThanOrEqual(maxSpan + 1e-8);
+        expect(tree.height).toBeGreaterThanOrEqual(minHeight - 1e-8);
+        expect(tree.height).toBeLessThanOrEqual(maxHeight + 1e-8);
+        expect(tree.depth).toBeGreaterThanOrEqual(minDepth - 1e-8);
+        expect(tree.depth).toBeLessThanOrEqual(maxDepth + 1e-8);
+      }
+      const sorted = adult.slice().sort((a, b) => a.span - b.span);
+      expect(sorted.at(-1).span - sorted[0].span).toBeGreaterThan(0.04);
+      expect(sorted[0].height - sorted.at(-1).height).toBeGreaterThan(0.08);
+      for (let i = 1; i < sorted.length; i++) {
+        expect(sorted[i].height).toBeLessThanOrEqual(sorted[i - 1].height);
+      }
+    }
     for (const [x, y] of [[9, 4], [11, 4], [6, 4], [20, 7]]) {
       expect(profile(x, y, 0.6, true)).toEqual({ family: 'landmark', span: 1, height: 1, depth: 1 });
     }
