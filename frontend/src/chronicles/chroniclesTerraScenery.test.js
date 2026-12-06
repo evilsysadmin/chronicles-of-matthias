@@ -2589,12 +2589,19 @@ describe('Terra scenery', () => {
       found.add(x + ',' + y);
       expect(Math.abs(pos.x - (x - center.x) * 4)).toBeLessThan(0.66);
       expect(Math.abs(pos.z - (y - center.y) * 4)).toBeLessThan(0.66);
-      expect(scale.x).toBeGreaterThan(0.71);
-      expect(scale.x).toBeLessThan(0.96);
-      expect(scale.z).toBeGreaterThan(0.70);
-      expect(scale.z).toBeLessThan(0.96);
       expect(scale.y).toBeGreaterThan(0.60);
       expect(scale.y).toBeLessThan(1.09);
+      const growth = (scale.y - 0.62) / 0.46;
+      const habit = 1 - 0.28 * growth;
+      // Recover the original width/depth envelope from the actual instance
+      // scale; taller roadside shrubs must be proportionally narrower.
+      expect(growth).toBeGreaterThanOrEqual(-1e-6);
+      expect(growth).toBeLessThanOrEqual(1 + 1e-6);
+      expect(scale.x / habit).toBeGreaterThan(0.71);
+      expect(scale.x / habit).toBeLessThan(0.96);
+      expect(scale.z / habit).toBeGreaterThan(0.70);
+      expect(scale.z / habit).toBeLessThan(0.96);
+      if (growth > 0.5) expect(Math.max(scale.x, scale.z)).toBeLessThan(0.81);
       foregroundHeights.push(scale.y);
     }
     // Formerly only 4 touch / 5 desktop shrubs along 12 visible cells:

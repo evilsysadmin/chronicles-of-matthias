@@ -2962,11 +2962,13 @@ function addBannerRoadShrubIslands(p, grid, x, y, wx, wz, coarsePointer, blocked
       : ((blocked ? 0.77 : nearTrail ? 0.72 : 0.62)
         + heightNoise * (blocked ? 0.30 : nearTrail ? 0.20 : 0.23))
         * (nearTrail ? 0.86 : 1);
-    // The low v74 leaf masses no longer reach the old spherical shrub
-    // elevation. Sink their roots into the meadow instead of floating above it.
+    // Taller roadside growth is more upright, not simply a taller version
+    // of the same broad cushion. Narrow both horizontal axes while keeping
+    // the original maximum footprint, vertical scale and soil contact.
+    const habit = nearTrail && !blocked ? 1 - 0.28 * heightNoise : 1;
     p.add('bush', [wx + offsetX, blocked ? 0.42 : 0.34, wz + offsetZ], {
       yaw: noise(x + i, y, 833) * Math.PI * 2,
-      scale: [width, height, depth],
+      scale: [width * habit, height, depth * habit],
     });
   }
 }
