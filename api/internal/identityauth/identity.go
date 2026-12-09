@@ -52,6 +52,7 @@ func SubjectForProfileKey(key string) (string, bool) {
 
 type Verifier struct {
 	issuer      string
+	freshnessPath string
 	credential  string
 	client      *http.Client
 	mu          sync.Mutex
@@ -69,14 +70,21 @@ func NewStagingVerifier(environment, credential string) (*Verifier, error) {
 // instrumentation or isolated TLS tests). It still pins endpoints, disables
 // redirects/cookie jars and bounds requests; no URL comes from user input.
 func NewStagingVerifierWithClient(environment, credential string, client *http.Client) (*Verifier, error) {
-	if environment != "staging" || !canonical(credential, "soc1_", 32) || client == nil {
+	if environment != "staging" {
+		return nil, ErrInvalid
+	}
+	return newPinnedVerifier(Issuer, "/api/identity/freshness", credential, client)
+}
+
+func newPinnedVerifier(issuer, freshnessPath, credential string, client *http.Client) (*Verifier, error) {
+	if !canonical(credential, "soc1_", 32) || client == nil {
 		return nil, ErrInvalid
 	}
 	configured := *client
 	configured.Timeout = 2 * time.Second
 	configured.Jar = nil
 	configured.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &Verifier{issuer: Issuer, credential: credential, keys: make(map[string]ed25519.PublicKey),
+	return &Verifier{issuer: issuer, freshnessPath: freshnessPath, credential: credential, keys: make(map[string]ed25519.PublicKey),
 		client: &configured}, nil
 }
 
@@ -230,7 +238,7 @@ func (v *Verifier) fresh(ctx context.Context, c Claims, now, start time.Time) er
 		Version int64  `json:"session_version"`
 		JTI     string `json:"token_jti"`
 	}{c.Subject, c.Version, c.JTI})
-	req, err := http.NewRequestWithContext(ctx, "POST", v.issuer+"/api/identity/freshness", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, "POST", v.issuer+v.freshnessPath, bytes.NewReader(body))
 	if err != nil {
 		return ErrUnavailable
 	}
