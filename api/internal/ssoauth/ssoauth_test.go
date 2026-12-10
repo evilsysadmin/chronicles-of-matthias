@@ -96,8 +96,8 @@ func TestProductionAliasChangesTransportNotIssuer(t *testing.T) {
 		t.Fatal("production issuer or pinned JWKS transport changed unexpectedly")
 	}
 	staging := NewVerifier(IssuerFor("staging", ""))
-	if staging.jwksURL != staging.issuer+"/api/identity/jwks" {
-		t.Fatal("staging transport changed")
+	if staging.issuer != legacyStagingIssuer || staging.jwksURL != stagingJWKS {
+		t.Fatal("staging issuer or pinned JWKS transport changed unexpectedly")
 	}
 	if v.client.CheckRedirect(nil, nil) != http.ErrUseLastResponse {
 		t.Fatal("JWKS redirect permitted")
@@ -114,6 +114,29 @@ func TestProductionAliasChangesTransportNotIssuer(t *testing.T) {
 		claims.Issuer = issuer
 		if _, err := v.Verify(context.Background(), sign(t, priv, "fixture", claims), now); err == nil {
 			t.Fatal("unexpected issuer admitted")
+		}
+	}
+}
+
+func TestStagingAliasChangesTransportNotIssuer(t *testing.T) {
+	v := NewVerifier(IssuerFor("staging", ""))
+	if v.client.CheckRedirect(nil, nil) != http.ErrUseLastResponse {
+		t.Fatal("JWKS redirect permitted")
+	}
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.keys["fixture"] = pub
+	now := time.Now()
+	claims := Claims{Issuer: legacyStagingIssuer, Audience: Audience, Subject: "same-existing-staging-player", ExpiresAt: now.Add(time.Hour).Unix()}
+	if got, err := v.Verify(context.Background(), sign(t, priv, "fixture", claims), now); err != nil || got.Subject != claims.Subject {
+		t.Fatal("existing staging signed identity rejected")
+	}
+	for _, issuer := range []string{"https://chess-studio-api-staging.shadowops.dpdns.org", legacyProductionIssuer, "https://id-staging.shadowops.dpdns.org"} {
+		claims.Issuer = issuer
+		if _, err := v.Verify(context.Background(), sign(t, priv, "fixture", claims), now); err == nil {
+			t.Fatal("unexpected staging issuer admitted")
 		}
 	}
 }
