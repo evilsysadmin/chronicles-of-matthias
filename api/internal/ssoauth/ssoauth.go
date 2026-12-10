@@ -23,6 +23,11 @@ import (
 // Audience is this game's name in the tokens.
 const Audience = "chronicles"
 
+// Keep the signed issuer stable during the transport migration. The production
+// alias serves the same signing authority, not a new identity namespace.
+const legacyProductionIssuer = "https://api.chess-studio.shadowops.dpdns.org"
+const productionJWKS = "https://chess-studio-api.shadowops.dpdns.org/api/identity/jwks"
+
 // Each environment trusts its own Chess Studio, never another one.
 var issuers = map[string]string{
 	"staging":    "https://api-staging.chess-studio.shadowops.dpdns.org",
@@ -77,9 +82,13 @@ type Verifier struct {
 }
 
 func NewVerifier(issuer string) *Verifier {
+	jwksURL := issuer + "/api/identity/jwks"
+	if issuer == legacyProductionIssuer {
+		jwksURL = productionJWKS
+	}
 	return &Verifier{
-		issuer: issuer, jwksURL: issuer + "/api/identity/jwks",
-		client: &http.Client{Timeout: 5 * time.Second},
+		issuer: issuer, jwksURL: jwksURL,
+		client: &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		keys:   map[string]ed25519.PublicKey{},
 	}
 }
