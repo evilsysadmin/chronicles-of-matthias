@@ -46,7 +46,7 @@ export function centralIdentityLoginUrl() {
 // VITE_IDENTITY_URL points somewhere.
 const PROVIDERS = Object.freeze({
   'https://staging.chronicles.shadowops.dpdns.org': 'https://api-staging.chess-studio.shadowops.dpdns.org',
-  'https://chronicles.shadowops.dpdns.org': 'https://api.chess-studio.shadowops.dpdns.org',
+  'https://chronicles.shadowops.dpdns.org': 'https://chess-studio-api.shadowops.dpdns.org',
 });
 
 export function identityProviderUrl(origin = globalThis.location?.origin) {
