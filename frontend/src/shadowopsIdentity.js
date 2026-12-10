@@ -45,7 +45,7 @@ export function centralIdentityLoginUrl() {
 // origin (local development, CI) keeps the API's local accounts unless
 // VITE_IDENTITY_URL points somewhere.
 const PROVIDERS = Object.freeze({
-  'https://staging.chronicles.shadowops.dpdns.org': 'https://api-staging.chess-studio.shadowops.dpdns.org',
+  'https://staging.chronicles.shadowops.dpdns.org': 'https://chess-studio-api-staging.shadowops.dpdns.org',
   'https://chronicles.shadowops.dpdns.org': 'https://chess-studio-api.shadowops.dpdns.org',
 });
 

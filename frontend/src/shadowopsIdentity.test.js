@@ -13,7 +13,7 @@ describe('ShadowOps identity', () => {
   });
 
   it('picks the Chess Studio of the same environment from the game origin', () => {
-    expect(identityProviderUrl('https://staging.chronicles.shadowops.dpdns.org')).toBe('https://api-staging.chess-studio.shadowops.dpdns.org');
+    expect(identityProviderUrl('https://staging.chronicles.shadowops.dpdns.org')).toBe('https://chess-studio-api-staging.shadowops.dpdns.org');
     expect(identityProviderUrl('https://chronicles.shadowops.dpdns.org')).toBe('https://chess-studio-api.shadowops.dpdns.org');
     expect(identityProviderUrl('http://localhost:4173')).toBeNull();
   });
@@ -28,8 +28,8 @@ describe('ShadowOps identity', () => {
     }));
     const session = await ssoLogin('evilsysadmin', 'pw');
     expect(session).toEqual({ token: 'game-token', username: 'evilsysadmin', expiresAt: 1800003600 });
-    expect(calls[0].url).toBe('https://api-staging.chess-studio.shadowops.dpdns.org/api/auth/login');
-    expect(calls[1].url).toBe('https://api-staging.chess-studio.shadowops.dpdns.org/api/identity/session');
+    expect(calls[0].url).toBe('https://chess-studio-api-staging.shadowops.dpdns.org/api/auth/login');
+    expect(calls[1].url).toBe('https://chess-studio-api-staging.shadowops.dpdns.org/api/identity/session');
     expect(calls[1].init.credentials).toBe('include');
     expect(calls[1].init.headers.Authorization).toBe('Bearer chess-session');
     expect(JSON.parse(calls[1].init.body)).toEqual({ audience: 'chronicles' });
