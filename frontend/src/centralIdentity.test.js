@@ -28,7 +28,7 @@ describe('central Identity opt-in', () => {
     expect(identityProviderUrl()).toBe(issuer);
     vi.stubGlobal('location', { origin, search: '' });
     expect(centralIdentityActive()).toBe(false);
-    expect(identityProviderUrl()).toBe('https://api-staging.chess-studio.shadowops.dpdns.org');
+    expect(identityProviderUrl()).toBe('https://chess-studio-api-staging.shadowops.dpdns.org');
     localStorage.setItem('chess-study-auth-token', transportToken());
     expect(identityProviderUrl()).toBe(issuer);
     expect(centralIdentityAvailable('https://chronicles.shadowops.dpdns.org')).toBe(false);
