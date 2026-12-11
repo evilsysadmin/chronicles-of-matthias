@@ -74,7 +74,7 @@ try {
       // The live staging frontend delegates login to Chess Studio's shared
       // ShadowOps IdP. Stub ONLY that cross-origin credential exchange:
       // never create users at Chess Studio, and keep the app/API fully real.
-      await page.route('https://api-staging.chess-studio.shadowops.dpdns.org/api/**', async (route) => {
+      await page.route('https://chess-studio-api-staging.shadowops.dpdns.org/api/**', async (route) => {
         const request = route.request();
         const url = new URL(request.url());
         const cors = {

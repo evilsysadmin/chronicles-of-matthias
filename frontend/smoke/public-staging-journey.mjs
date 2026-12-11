@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 const web = 'https://staging.chronicles.shadowops.dpdns.org';
 const api = 'https://chronicles-api-staging.shadowops.dpdns.org/api';
-const idp = 'https://api-staging.chess-studio.shadowops.dpdns.org/api/**';
+const idp = 'https://chess-studio-api-staging.shadowops.dpdns.org/api/**';
 const expectedSha = process.env.CHRONICLES_SOURCE_SHA;
 const invite = process.env.CHRONICLES_STAGING_INVITE_CODE;
 if (!/^[a-f0-9]{40}$/.test(expectedSha || '') || !invite) {
