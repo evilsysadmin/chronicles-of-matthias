@@ -21,7 +21,14 @@ test('throwaway user always deleted; no reload during a game', () => {
 });
 
 test('only ShadowOps IdP token handoff is stubbed; real Chronicles API is untouched', () => {
-  assert.ok(source.includes('api-staging.chess-studio.shadowops.dpdns.org/api/**'));
+  const route = 'https://chess-studio-api-staging.shadowops.dpdns.org/api/**';
+  const identity = readFileSync('frontend/src/shadowopsIdentity.js', 'utf8');
+  const journey = readFileSync('frontend/smoke/public-staging-journey.mjs', 'utf8');
+  assert.ok(identity.includes(route.slice(0, -7)));
+  assert.ok(source.includes(route));
+  assert.ok(journey.includes(route));
+  assert.ok(!source.includes('api-staging.chess-studio.shadowops.dpdns.org/api/**'));
+  assert.ok(!journey.includes('api-staging.chess-studio.shadowops.dpdns.org/api/**'));
   assert.ok(source.includes("url.pathname === '/api/identity/session'"));
   assert.ok(source.includes("url.pathname === '/api/identity/token'"));
   assert.ok(source.includes("url.pathname === '/api/auth/login'"));

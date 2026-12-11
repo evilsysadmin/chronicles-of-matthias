@@ -1,10 +1,10 @@
 # Chronicles of Matthias API. Build context: api/ (source-owned Go module).
 # The historical Chess Studio module import path is retained for compatibility.
 # Cross-compiles for each target arch; OCI A1 staging is linux/arm64.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.23 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24 AS build
 ARG TARGETOS
 ARG TARGETARCH
-ARG EXPECTED_GO_VERSION=1.27.4
+ARG EXPECTED_GO_VERSION=1.27.5
 # Refuse implicit compiler switches during downloads and final compilation.
 ENV GOTOOLCHAIN=local
 WORKDIR /src
