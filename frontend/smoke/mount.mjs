@@ -100,6 +100,11 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
   const setupChunkRequests = [];
   const sheetChunkRequests = [];
   const shopChunkRequests = [];
+  await page.route('**/release.json*', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ release: 'v16.6dm46zfrv', build: 'b'.repeat(40) }),
+  }));
   page.on('pageerror', (e) => errors.push(e.message));
   // The book must not download either the party editor or the character sheet.
   // Inspect real browser requests rather than source-code import strings.
@@ -180,6 +185,30 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
       throw new Error('Desktop objective must be compact, readable via Crónica: ' + JSON.stringify(objective));
     }
   }
+  // Authenticated notice: no forced navigation, cancellation preserves the
+  // current page and postponing hides only the current notice.
+  const releaseNotice = page.getByRole('status').filter({ hasText: 'Nueva versión disponible' });
+  await releaseNotice.waitFor({ timeout: 12_000 });
+  const reloadAction = releaseNotice.getByRole('button', { name: 'Recargar', exact: true });
+  const laterAction = releaseNotice.getByRole('button', { name: 'Después', exact: true });
+  let confirmation = null;
+  let navigated = false;
+  const onNavigation = (frame) => { if (frame === page.mainFrame()) navigated = true; };
+  page.on('framenavigated', onNavigation);
+  page.once('dialog', async (dialog) => {
+    confirmation = { type: dialog.type(), message: dialog.message() };
+    await dialog.dismiss();
+  });
+  await reloadAction.click();
+  if (confirmation?.type !== 'confirm' || !confirmation.message.includes('Guarda antes')
+      || navigated || !(await releaseNotice.isVisible())) {
+    throw new Error(label + ': cancelled release reload must preserve the page');
+  }
+  await laterAction.click();
+  await releaseNotice.waitFor({ state: 'hidden' });
+  page.off('framenavigated', onNavigation);
+  if (navigated) throw new Error(label + ': postponing must not navigate');
+  console.log('OK   Releases: explicit reload, cancel and postpone in ' + label);
   phaseDone(label, 'assertions', assertionStarted);
   const slug = label.toLowerCase();
   const screenshotStarted = performance.now();
@@ -210,7 +239,7 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
   const banner = page.getByRole('status').filter({ hasText: 'Nueva versión disponible' });
   try {
     await banner.waitFor({ timeout: 12_000 });
-    const update = await banner.getByRole('button', { name: 'Actualizar' }).count();
+    const update = await banner.getByRole('button', { name: 'Recargar', exact: true }).count();
     const defer = await banner.getByRole('button', { name: 'Ahora no' }).count();
     if (update !== 1 || defer !== 1 || errors.length) throw new Error('missing actions or page errors');
     console.log('OK   Releases: explicit refresh offered on login');
