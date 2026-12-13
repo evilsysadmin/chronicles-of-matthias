@@ -44,3 +44,16 @@ export async function fetchPublishedRelease({
     signal?.removeEventListener?.('abort', abort);
   }
 }
+
+/** Reload only after a deliberate click; in-game progress may be unsaved. */
+export function requestReleaseReload({
+  deferReload = true,
+  confirmReload = (message) => window.confirm(message),
+  reload = () => window.location.reload(),
+} = {}) {
+  if (deferReload && !confirmReload(
+    '¿Recargar para aplicar la nueva versión? Guarda antes si no quieres arriesgar cambios recientes de tu expedición.',
+  )) return false;
+  reload();
+  return true;
+}

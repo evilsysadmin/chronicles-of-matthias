@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { APP_BUILD_ID } from '../release.js';
-import { CHECK_INTERVAL_MS, fetchPublishedRelease, updateAvailable } from './releaseUpdate.js';
+import { CHECK_INTERVAL_MS, fetchPublishedRelease, requestReleaseReload, updateAvailable } from './releaseUpdate.js';
 import './release-update.css';
 
 const DISMISSED_PREFIX = 'chronicles-release-dismissed:';
@@ -15,8 +15,8 @@ function rememberDismissed(release) {
   catch { /* Storage may be blocked; notice is still dismissible in memory. */ }
 }
 
-// Never force a reload inside a running expedition. A user must leave the game
-// and explicitly click Actualizar on the login screen.
+// Never force a reload. During gameplay, require explicit confirmation before
+// using the same refresh/resume path as a browser reload.
 export default function ReleaseUpdateNotice({ deferReload = true }) {
   const [latest, setLatest] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -87,18 +87,16 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
       <div className="chronicles-release-copy">
         <strong>Nueva versión disponible</strong>
         <span>{deferReload
-          ? 'Continúa tu expedición. Actualiza después de salir para no interrumpirla.'
+          ? 'Puedes recargar ahora o continuar tu expedición.'
           : 'Hay mejoras nuevas listas para cargar.'}</span>
       </div>
       <div className="chronicles-release-actions">
+        <button type="button" className="chronicles-release-primary"
+          onClick={() => requestReleaseReload({ deferReload })}>Recargar</button>
         {deferReload ? (
           <button type="button" onClick={() => setSnoozed(true)}>Después</button>
         ) : (
-          <>
-            <button type="button" className="chronicles-release-primary"
-              onClick={() => window.location.reload()}>Actualizar</button>
-            <button type="button" onClick={dismiss}>Ahora no</button>
-          </>
+          <button type="button" onClick={dismiss}>Ahora no</button>
         )}
       </div>
     </aside>
