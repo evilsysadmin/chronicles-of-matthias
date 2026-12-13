@@ -107,7 +107,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   // ONLY the shared Chess Studio identity handoff is stubbed; the Chronicles
   // registration, campaign, combat, checkpoint and restore APIs stay real.
-  await page.route('https://api-staging.chess-studio.shadowops.dpdns.org/api/**', async route => {
+  await page.route('https://chess-studio-api-staging.shadowops.dpdns.org/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     const cors = {
       'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true',
