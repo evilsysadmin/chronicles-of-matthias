@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { manifestUrl, updateAvailable, fetchPublishedRelease } from './releaseUpdate.js';
+import { manifestUrl, updateAvailable, fetchPublishedRelease, requestReleaseReload } from './releaseUpdate.js';
 
 describe('Chronicles staging release updates', () => {
   const oldSha = 'a'.repeat(40);
@@ -39,5 +39,30 @@ describe('Chronicles staging release updates', () => {
     const never = vi.fn();
     expect(await fetchPublishedRelease({ fetchImpl: never, signal: controller.signal })).toBe(null);
     expect(never).not.toHaveBeenCalled();
+  });
+});
+
+describe('Manual release reload', () => {
+  it('reloads directly outside gameplay', () => {
+    const confirmReload = vi.fn();
+    const reload = vi.fn();
+    expect(requestReleaseReload({ deferReload: false, confirmReload, reload })).toBe(true);
+    expect(confirmReload).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the expedition running if the player cancels', () => {
+    const confirmReload = vi.fn(() => false);
+    const reload = vi.fn();
+    expect(requestReleaseReload({ confirmReload, reload })).toBe(false);
+    expect(confirmReload).toHaveBeenCalledWith(expect.stringContaining('Guarda antes'));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reloads after an explicit in-game confirmation', () => {
+    const confirmReload = vi.fn(() => true);
+    const reload = vi.fn();
+    expect(requestReleaseReload({ deferReload: true, confirmReload, reload })).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
