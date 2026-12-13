@@ -52,7 +52,7 @@ test('rear shooter uses the official API, real player inputs and a durable check
   ]) assert.ok(rear.includes(marker), 'Required real browser gate missing: ' + marker);
   assert.match(rear, /assert\.equal\(after\.initiative, false/);
   assert.match(rear, /assert\.equal\(after\.turns, before\.turns \+ 1/);
-  assert.ok(rear.includes("page.route('https://api-staging.chess-studio"), 'Only IdP handoff may be mocked');
+  assert.ok(rear.includes("page.route('https://chess-studio-api-staging.shadowops.dpdns.org/api/**'"), 'Only IdP handoff may be mocked');
   assert.doesNotMatch(rear, /page\.route\([^)]*chronicles-api-staging/,
     'Never mock the game API or the enemy');
   assert.doesNotMatch(rear, /route\.fulfill\([^)]*(?:enemyHp|worldFlags|chronicles\/runs)/);
