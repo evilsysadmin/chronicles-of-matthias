@@ -10,7 +10,7 @@ test('only shared SSO handshake is mocked; crypt enemy and damage stay real', ()
     "CHRONICLES_STAGING_INVITE_CODE", "'/auth/delete-account'"]) {
     assert.ok(source.includes(k), k);
   }
-  assert.ok(source.includes("page.route('https://api-staging.chess-studio"));
+  assert.ok(source.includes("page.route('https://chess-studio-api-staging.shadowops.dpdns.org/api/**'"));
   assert.doesNotMatch(source, /page\.route\([^)]*chronicles-api-staging/);
   assert.doesNotMatch(source, /route\.fulfill\([^)]*enemyHp/);
 });

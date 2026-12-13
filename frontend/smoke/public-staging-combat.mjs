@@ -48,7 +48,7 @@ try {
   page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('https://api-staging.chess-studio.shadowops.dpdns.org/api/**', async route => {
+  await page.route('https://chess-studio-api-staging.shadowops.dpdns.org/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     const cors = {
       'access-control-allow-origin': origin,
