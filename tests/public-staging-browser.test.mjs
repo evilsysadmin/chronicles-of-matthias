@@ -12,10 +12,15 @@ test('public browser smoke uses real dedicated staging origins and validates pub
     'width: 390', 'width: 1280',
   ]) assert.ok(source.includes(marker), marker);
 });
-test('throwaway user always deleted; no reload during a game', () => {
+test('throwaway user always deleted; explicit reload cancellation and new-SHA deferral preserve the game', () => {
   assert.ok(source.includes('finally {'));
   assert.ok(source.includes("'/auth/delete-account'"));
-  assert.ok(source.includes("name: 'Actualizar'"));
+  assert.ok(source.includes("name: 'Recargar'"));
+  assert.ok(source.includes("confirmation?.type, 'confirm'"));
+  assert.ok(source.includes('await dialog.dismiss()'));
+  assert.ok(source.includes("assert.equal(navigated, false"));
+  assert.ok(source.includes('incomingBuild = simulatedBuilds[1]'));
+  assert.ok(source.includes('CHRONICLES_PUBLIC_RELEASE_CANCEL_AND_NEW_SHA_OK'));
   assert.ok(source.includes("name: 'Después'"));
   assert.ok(source.includes('CHRONICLES_PUBLIC_BROWSER_OK'));
 });

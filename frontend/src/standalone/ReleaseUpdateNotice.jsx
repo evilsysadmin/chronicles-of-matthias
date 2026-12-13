@@ -19,7 +19,7 @@ function rememberDismissed(release) {
 // using the same refresh/resume path as a browser reload.
 export default function ReleaseUpdateNotice({ deferReload = true }) {
   const [latest, setLatest] = useState(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedReleases, setDismissedReleases] = useState(() => new Set());
   const [snoozed, setSnoozed] = useState(false);
   useEffect(() => {
     let active = true;
@@ -39,7 +39,10 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
           });
           if (active && current) {
             setLatest(current);
-            setDismissed(isDismissed(current));
+            if (isDismissed(current)) {
+              setDismissedReleases(previous => previous.has(current)
+                ? previous : new Set([...previous, current]));
+            }
           }
         } while (active && !controller.signal.aborted && rerun);
       } finally {
@@ -75,11 +78,11 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
   }, []);
 
   useEffect(() => { setSnoozed(false); }, [latest]);
-  if (!updateAvailable(latest, APP_BUILD_ID) || dismissed || (deferReload && snoozed)) return null;
+  if (!updateAvailable(latest, APP_BUILD_ID) || dismissedReleases.has(latest) || (deferReload && snoozed)) return null;
 
   const dismiss = () => {
     rememberDismissed(latest);
-    setDismissed(true);
+    setDismissedReleases(previous => new Set([...previous, latest]));
   };
 
   return (
