@@ -458,17 +458,42 @@ try {
       assert.deepEqual(errors, [], 'Browser errors after entering the real world and folios');
 
       // Simulate an incoming newer build during an authenticated expedition.
+      const simulatedBuilds = ['b', 'c', 'd'].map(char => char.repeat(40)).filter(sha => sha !== expectedSha);
+      let incomingBuild = simulatedBuilds[0];
       await page.route('**/release.json*', route => route.fulfill({
         status: 200, contentType: 'application/json',
-        body: JSON.stringify({ release: published.release, build: 'b'.repeat(40) === expectedSha ? 'c'.repeat(40) : 'b'.repeat(40) }),
+        body: JSON.stringify({ release: published.release, build: incomingBuild }),
       }));
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       const banner = page.getByRole('status').filter({ hasText: 'Nueva versión disponible' });
       await banner.waitFor({ timeout: 15_000 });
-      assert.equal(await banner.getByRole('button', { name: 'Actualizar', exact: true }).count(), 0,
-        'Must never expose a mid-expedition reload button');
+      const reloadButton = banner.getByRole('button', { name: 'Recargar', exact: true });
+      let confirmation;
+      let navigated = false;
+      const onNavigation = frame => { if (frame === page.mainFrame()) navigated = true; };
+      page.on('framenavigated', onNavigation);
+      page.once('dialog', async dialog => {
+        confirmation = { type: dialog.type(), message: dialog.message() };
+        await dialog.dismiss();
+      });
+      if (viewport.width === 390) await reloadButton.tap();
+      else await reloadButton.click();
+      assert.equal(confirmation?.type, 'confirm', 'Reload requires explicit consent during a real expedition');
+      assert.ok(confirmation?.message.includes('Guarda antes'), 'Reload must warn about unsaved progress');
+      assert.equal(navigated, false, 'Cancelling reload must not navigate');
+      assert.ok(await world.isVisible(), 'Cancelling reload must preserve the world');
       await banner.getByRole('button', { name: 'Después' }).click();
       await banner.waitFor({ state: 'hidden' });
+      // A new immutable SHA must be announced even if the previous one was postponed.
+      incomingBuild = simulatedBuilds[1];
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await banner.waitFor({ state: 'visible', timeout: 15_000 });
+      assert.ok(await reloadButton.isVisible(), 'A different SHA must restore the reload action');
+      await banner.getByRole('button', { name: 'Después' }).click();
+      await banner.waitFor({ state: 'hidden' });
+      page.off('framenavigated', onNavigation);
+      assert.equal(navigated, false, 'Postponing releases must not navigate');
+      console.log('CHRONICLES_PUBLIC_RELEASE_CANCEL_AND_NEW_SHA_OK viewport=' + viewport.width);
       assert.equal(await page.getByRole('button', { name: 'Entrar', exact: true }).count(), 0,
         'Update snooze must not log the player out');
       await page.screenshot({ path: `chronicles-public-${viewport.width}.png`, fullPage: false });

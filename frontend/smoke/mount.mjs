@@ -230,10 +230,19 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // Block only release-dismissal storage, not authentication or game storage.
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('chronicles-release-dismissed:')) throw new DOMException('Blocked', 'SecurityError');
+      return original.call(this, key, value);
+    };
+  });
+  let incomingBuild = 'b'.repeat(40);
   await page.route('**/release.json*', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ release: 'v16.6dm46zfrv', build: 'b'.repeat(40) }),
+    body: JSON.stringify({ release: 'v16.6dm46zfrv', build: incomingBuild }),
   }));
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   const banner = page.getByRole('status').filter({ hasText: 'Nueva versión disponible' });
@@ -242,7 +251,21 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
     const update = await banner.getByRole('button', { name: 'Recargar', exact: true }).count();
     const defer = await banner.getByRole('button', { name: 'Ahora no' }).count();
     if (update !== 1 || defer !== 1 || errors.length) throw new Error('missing actions or page errors');
-    console.log('OK   Releases: explicit refresh offered on login');
+    await banner.getByRole('button', { name: 'Ahora no' }).click();
+    await banner.waitFor({ state: 'hidden' });
+    // Rechecking the same build must preserve an in-memory dismissal even
+    // when the attempt to persist it failed.
+    const recheck = page.waitForResponse(response => response.url().includes('/release.json?'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await (await recheck).finished();
+    // Allow the response body and the React commit to settle; a negative
+    // visibility assertion immediately after the network event is insufficient.
+    await page.waitForTimeout(250);
+    if (await banner.isVisible()) throw new Error('Dismissed SHA reappeared with blocked storage');
+    incomingBuild = 'c'.repeat(40);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await banner.waitFor({ state: 'visible', timeout: 12_000 });
+    console.log('OK   Releases: login refresh, blocked-storage dismissal and new SHA');
   } catch (error) {
     failed = true;
     console.log('FAIL Releases:', error.message, errors);
