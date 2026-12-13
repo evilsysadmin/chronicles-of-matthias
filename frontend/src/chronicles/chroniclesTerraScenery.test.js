@@ -2444,6 +2444,32 @@ describe('Terra scenery', () => {
     shape.dispose();
   });
 
+  it('gives each Banner Road flower a coherent petal hue and a distinct centre without adding geometry', () => {
+    const meadow = chroniclesMeadowWildflowersGeometry();
+    const woodland = chroniclesMeadowWildflowersGeometry({ woodland: true });
+    try {
+      expect(woodland.getAttribute('position').array).toEqual(meadow.getAttribute('position').array);
+      const colour = woodland.getAttribute('color');
+      const rgb = vertex => [colour.getX(vertex), colour.getY(vertex), colour.getZ(vertex)];
+      const hues = new Set();
+      for (let flower = 0; flower < 6; flower += 1) {
+        const firstPetal = flower * 18 + 6;
+        const tip = rgb(firstPetal + 1);
+        hues.add(tip.join(','));
+        for (let petal = 0; petal < 4; petal += 1) {
+          const centre = firstPetal + petal * 3;
+          expect(rgb(centre + 1)).toEqual(tip);
+          expect(rgb(centre + 2)).toEqual(tip);
+          expect(rgb(centre)).not.toEqual(tip);
+        }
+      }
+      expect(hues.size).toBe(2);
+    } finally {
+      meadow.dispose();
+      woodland.dispose();
+    }
+  });
+
   it.each([true, false])('layers irregular wooded thickets only on real blocked gateway-edge roots (coarse=%s)', coarsePointer => {
     const map = chroniclesMapById('banner-road-first-book');
     const center = { x: 10, y: 7 };

@@ -1152,16 +1152,20 @@ export function chroniclesForestHerbGeometry({ coarsePointer = false, woodland =
  * stems, upright petals and leaves. One opaque, vertex-coloured instanced
  * flower cluster replaces a floating bright sphere per placement.
  */
-export function chroniclesMeadowWildflowersGeometry() {
+export function chroniclesMeadowWildflowersGeometry({ woodland = false } = {}) {
   const positions = [];
   const colors = [];
   const leaf = new THREE.Color('#62844c');
   const stems = new THREE.Color('#78935b');
   const petals = ['#e8e2c7', '#d4b9c8', '#e7cb73', '#d5d8ef']
     .map(color => new THREE.Color(color));
-  const add = (a, b, c, shade) => {
+  // Banner Road blooms read as individual primroses and violets, not
+  // multicoloured flecks. Vertex colour adds a centre without extra faces.
+  const woodlandPetals = ['#e7d6a5', '#b6a4cd'].map(color => new THREE.Color(color));
+  const woodlandCentres = ['#bd944e', '#e3d8b7'].map(color => new THREE.Color(color));
+  const add = (a, b, c, shade, centre = shade) => {
     positions.push(...a, ...b, ...c);
-    for (let n = 0; n < 3; n += 1) colors.push(shade.r, shade.g, shade.b);
+    colors.push(centre.r, centre.g, centre.b, shade.r, shade.g, shade.b, shade.r, shade.g, shade.b);
   };
   for (let i = 0; i < 6; i += 1) {
     const a = i * Math.PI * (3 - Math.sqrt(5));
@@ -1179,10 +1183,11 @@ export function chroniclesMeadowWildflowersGeometry() {
       const angle = a + petal * Math.PI / 2;
       const sideX = Math.cos(angle);
       const sideZ = Math.sin(angle);
-      const shade = petals[(i + petal) % petals.length];
+      const shade = woodland ? woodlandPetals[i % 2] : petals[(i + petal) % petals.length];
       add([x + dx, h - 0.015, z + dz],
         [x + dx + sideX * 0.085, h + 0.038, z + dz + sideZ * 0.085],
-        [x + dx - sideZ * 0.036, h + 0.10, z + dz + sideX * 0.036], shade);
+        [x + dx - sideZ * 0.036, h + 0.10, z + dz + sideX * 0.036], shade,
+        woodland ? woodlandCentres[i % 2] : shade);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -2065,7 +2070,7 @@ function partCatalog(coarsePointer, biome, woodland = false, naturalHighlands = 
     tuft: () => [chroniclesMeadowGrassGeometry({ coarsePointer, woodland }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
     meadowSedge: () => [chroniclesMeadowSedgeGeometry({ coarsePointer }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
     forestHerb: () => [chroniclesForestHerbGeometry({ coarsePointer, woodland }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
-    flower: () => [chroniclesMeadowWildflowersGeometry(), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
+    flower: () => [chroniclesMeadowWildflowersGeometry({ woodland }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
     woodlandFloor: () => [chroniclesWoodlandUnderstoryGeometry({ coarsePointer }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
     microrelief: () => [chroniclesMeadowMicroreliefGeometry({ coarsePointer, woodland }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
     fallenWood: () => [chroniclesFallenWoodGeometry({ coarsePointer, fungi: woodland }), lit(0xffffff, { vertexColors: true, side: THREE.DoubleSide })],
