@@ -482,14 +482,33 @@ try {
       assert.ok(confirmation?.message.includes('Guarda antes'), 'Reload must warn about unsaved progress');
       assert.equal(navigated, false, 'Cancelling reload must not navigate');
       assert.ok(await world.isVisible(), 'Cancelling reload must preserve the world');
-      await banner.getByRole('button', { name: 'Después' }).click();
+      // A native confirm can exit fullscreen on a touch browser. Respect
+      // the actual modal instead of forcing a click through its backdrop.
+      // trial waits for the button to be actionable without changing state.
+      async function postponeRelease() {
+        const later = banner.getByRole('button', { name: 'Después' });
+        if (viewport.width === 390) {
+          try {
+            await later.click({ trial: true, timeout: 2_000 });
+          } catch (error) {
+            if (!(await relock.isVisible())) throw error;
+            await relock.getByRole('button', { name: 'Seguir en vertical' }).tap();
+            await relock.waitFor({ state: 'hidden', timeout: 10_000 });
+            console.log('CHRONICLES_PUBLIC_RELEASE_PORTRAIT_CHOICE_OK viewport=390');
+          }
+          await later.tap({ timeout: 10_000 });
+        } else {
+          await later.click();
+        }
+      }
+      await postponeRelease();
       await banner.waitFor({ state: 'hidden' });
       // A new immutable SHA must be announced even if the previous one was postponed.
       incomingBuild = simulatedBuilds[1];
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await banner.waitFor({ state: 'visible', timeout: 15_000 });
       assert.ok(await reloadButton.isVisible(), 'A different SHA must restore the reload action');
-      await banner.getByRole('button', { name: 'Después' }).click();
+      await postponeRelease();
       await banner.waitFor({ state: 'hidden' });
       page.off('framenavigated', onNavigation);
       assert.equal(navigated, false, 'Postponing releases must not navigate');
