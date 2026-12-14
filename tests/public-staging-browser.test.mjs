@@ -120,3 +120,14 @@ test('save, reload and resume compare the visible hero name rather than the PV-b
   assert.ok(!resumed.includes("getAttribute('aria-label')"), 'live PV must not enter the saved hero identity comparison');
   assert.ok(source.includes('The same lead hero must survive server save, exit, F5 and resume'));
 });
+
+test('release deferral respects a native mobile orientation relock without forced input', () => {
+  const section = source.slice(source.indexOf('async function postponeRelease()'), source.indexOf('page.off(\'framenavigated\''));
+  assert.ok(section.includes("later.click({ trial: true, timeout: 2_000 })"));
+  assert.ok(section.includes("if (!(await relock.isVisible())) throw error"));
+  assert.ok(section.includes("name: 'Seguir en vertical' }).tap()"));
+  assert.ok(section.includes("relock.waitFor({ state: 'hidden'"));
+  assert.ok(section.includes("await later.tap("));
+  assert.equal((section.match(/await postponeRelease\(\);/g) || []).length, 2);
+  assert.ok(!section.includes('force: true'));
+});
