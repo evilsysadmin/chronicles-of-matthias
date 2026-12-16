@@ -90,7 +90,7 @@ test('admission reports superseded, waiting and ready without claiming a deploym
 test('dispatch is a separate gated job and missing token fails visibly', () => {
   assert.match(workflow, /dispatch:\n    name: Send staging API \+ Pages dispatch to Infra\n    needs: signal\n    if: needs.signal.outputs.ready == 'true'/);
   assert.match(workflow, /if \[\[ -z "\$INFRA_ACTIONS_TOKEN" \]\]; then/);
-  assert.match(workflow, /SHADOWOPS_INFRA_ACTIONS_TOKEN is missing; hourly Infra polls remain active/);
+  assert.match(workflow, /SHADOWOPS_INFRA_ACTIONS_TOKEN is missing; fix credential and recover explicitly/);
   assert.ok(workflow.includes('::error title=Chronicles CD dispatch not sent'));
   assert.ok(workflow.includes('exit 1'));
   assert.ok(workflow.includes('State: dispatch sent.'));
