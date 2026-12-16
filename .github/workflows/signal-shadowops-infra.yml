@@ -2,7 +2,7 @@ name: Signal ShadowOps Chronicles staging after green source CI
 on:
   workflow_run:
     # Every required exact-SHA check can finish last. Listening to all
-    # three avoids waiting for hourly Infra polling when frontend CI is last.
+    # three ensures the last green CI completion can notify Infra.
     # The admission below still requires all three green and current main.
     workflows:
       - Chronicles CI
@@ -130,7 +130,7 @@ jobs:
             )
           ' <<<"$runs" >/dev/null; then
             echo '::notice title=Chronicles CD waiting for source CI::All three checks must succeed for this exact main SHA before dispatch.'
-            printf '**State: waiting for CI.** No Infra dispatch yet. The next source completion or hourly Infra reconciliation can retry.\n\n' >> "$GITHUB_STEP_SUMMARY"
+            printf '**State: waiting for CI.** No Infra dispatch yet. The next source completion can retry; operator dispatch remains available.\n\n' >> "$GITHUB_STEP_SUMMARY"
             printf '| Required check | Latest status |\n| --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
             jq -r --arg sha "$sha" '
               . as $payload |
@@ -190,8 +190,8 @@ jobs:
           set -euo pipefail
           printf '### Chronicles staging dispatch\n\nSource SHA: `%s`\n\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           if [[ -z "$INFRA_ACTIONS_TOKEN" ]]; then
-            echo '::error title=Chronicles CD dispatch not sent::SHADOWOPS_INFRA_ACTIONS_TOKEN is missing; hourly Infra polls remain active.'
-            echo '**State: dispatch failed.** Token missing. Hourly Infra reconciliation remains available.' >> "$GITHUB_STEP_SUMMARY"
+            echo '::error title=Chronicles CD dispatch not sent::SHADOWOPS_INFRA_ACTIONS_TOKEN is missing; fix credential and recover explicitly.'
+            echo '**State: dispatch failed.** Token missing. Manual Infra dispatch remains available.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           # Source CI may have gone green before this dispatch job was queued,
