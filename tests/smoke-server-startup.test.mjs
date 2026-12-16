@@ -31,6 +31,17 @@ test('all Chromium workflows bound Vite startup instead of polling indefinitely'
   assert.match(shell, /--max-time 1/);
 });
 
+test('Chromium smoke owns the locked Vite server rather than an npx wrapper', () => {
+  const frontend = readWorkflow('react-frontend.yml');
+  const api = readWorkflow('api.yml');
+  for (const workflow of [frontend, api]) {
+    assert.match(workflow, /node node_modules\/vite\/bin\/vite\.js preview --port 4173 --strictPort/);
+    assert.doesNotMatch(workflow, /npx vite (?:preview|--port)/);
+    assert.match(workflow, /trap 'kill [^\n]+; wait [^\n]+\|\| true' EXIT/);
+  }
+  assert.match(frontend, /node node_modules\/vite\/bin\/vite\.js --port 4174 --strictPort/);
+});
+
 test('ready server returns immediately', () => {
   const result = probe('curl() { return 0; }; wait_for_http http://127.0.0.1:9 "$$" "$SMOKE_LOG" "ready"');
   assert.equal(result.status, 0, result.stderr);
