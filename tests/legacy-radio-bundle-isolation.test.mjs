@@ -33,6 +33,7 @@ test('detects actual Chess Studio radio modules in lazy or initial chunks', () =
       '/repo/frontend/src/ambientRadioMatthiasExpansion.js': {},
       '/repo/frontend/src/sound.js': {},
       '/repo/frontend/src/orchestralSampler.js': {},
+      '/repo/frontend/src/audioSession.js': {},
     } },
     asset: { type: 'asset', modules: {
       '/repo/frontend/src/ambientStructuredCatalog.js': {},
@@ -42,6 +43,7 @@ test('detects actual Chess Studio radio modules in lazy or initial chunks', () =
     'ambientCatalog.js',
     'ambientChessStudioCollection.js',
     'ambientRadioMatthiasExpansion.js',
+    'audioSession.js',
     'musicTuning.js',
     'orchestralSampler.js',
     'sound.js',
