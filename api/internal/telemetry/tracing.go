@@ -1,14 +1,11 @@
 package telemetry
 
 // OTLP traces for the requests Go serves natively, and the export
-// bookkeeping Admin's observability panel and probes read (tracing.py's
-// TrackingOTLPSpanExporter / TrackingOTLPLogExporter): force_flush only
-// proves a queue drained, so delivery is judged by what the exporter and the
-// HTTP transport actually reported.
+// bookkeeping for the OTLP exporters. Delivery is judged by what the
+// exporter and HTTP transport actually reported.
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"net"
 	"net/http"
@@ -16,10 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	"go.opentelemetry.io/otel/trace"
 )
 
 // exportTracker is _TRACE_EXPORT_STATE / _LOG_EXPORT_STATE.
@@ -33,41 +28,6 @@ type exportTracker struct {
 	lastError  string
 	lastHTTP   int
 	recent     []string // trace ids of the last successful exports (128)
-}
-
-func (t *exportTracker) snapshot(countKey string) bson.D {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	var status any
-	if t.lastHTTP != 0 {
-		status = int64(t.lastHTTP)
-	}
-	return bson.D{
-		{Key: "attemptCount", Value: t.attempts},
-		{Key: "successCount", Value: t.successes},
-		{Key: "failureCount", Value: t.failures},
-		{Key: countKey, Value: t.exported},
-		{Key: "lastResult", Value: optional(t.lastResult)},
-		{Key: "lastError", Value: optional(t.lastError)},
-		{Key: "lastHttpStatus", Value: status},
-	}
-}
-
-func (t *exportTracker) counts() (successes, exported int64, lastResult string) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.successes, t.exported, t.lastResult
-}
-
-func (t *exportTracker) recentlyExported(traceID string) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	for _, id := range t.recent {
-		if id == traceID {
-			return true
-		}
-	}
-	return false
 }
 
 func (t *exportTracker) begin() {
@@ -189,16 +149,4 @@ func sampler(name, arg string) sdktrace.Sampler {
 		return sdktrace.ParentBased(sdktrace.TraceIDRatioBased(ratio))
 	}
 	return sdktrace.ParentBased(sdktrace.AlwaysSample())
-}
-
-func randomTraceIDs() (trace.TraceID, trace.SpanID) {
-	var tid trace.TraceID
-	var sid trace.SpanID
-	for !tid.IsValid() {
-		_, _ = rand.Read(tid[:])
-	}
-	for !sid.IsValid() {
-		_, _ = rand.Read(sid[:])
-	}
-	return tid, sid
 }
