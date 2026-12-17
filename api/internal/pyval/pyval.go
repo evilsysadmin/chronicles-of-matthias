@@ -1,6 +1,6 @@
 // Package pyval reproduces the handful of Python builtins the backend leans
 // on when it cleans free-form Mongo documents: truthiness, str(), int(),
-// str.split() and the int/float arithmetic of plain numbers. Values are the
+// string trimming and the int/float arithmetic of plain numbers. Values are the
 // shapes pydoc produces (bson.D, bson.A, int32/int64, float64, string, bool,
 // nil) plus the BSON scalars pymongo hands back.
 package pyval
@@ -11,7 +11,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -187,11 +186,6 @@ func IsSpace(r rune) bool {
 	return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f)
 }
 
-// Split is str.split() with no separator.
-func Split(s string) []string {
-	return strings.FieldsFunc(s, IsSpace)
-}
-
 // Strip is str.strip() with no argument.
 func Strip(s string) string {
 	return strings.TrimFunc(s, IsSpace)
@@ -213,11 +207,6 @@ func Prefix(s string, limit int) string {
 		n++
 	}
 	return s
-}
-
-// BoundedText is the backend's `" ".join(str(value or "").split())[:limit]`.
-func BoundedText(value any, limit int) string {
-	return Prefix(strings.Join(Split(Str(Or(value, ""))), " "), limit)
 }
 
 // Int is int(value).
@@ -271,22 +260,4 @@ func parseInt(s string) (int64, error) {
 		n = -n
 	}
 	return n, nil
-}
-
-// IntOr is int(value or 0).
-func IntOr(value any) (int64, error) {
-	if !Truthy(value) {
-		return 0, nil
-	}
-	return Int(value)
-}
-
-// ISOFormatUTC is datetime.isoformat() of an aware UTC datetime.
-func ISOFormatUTC(t time.Time) string {
-	t = t.UTC()
-	s := t.Format("2006-01-02T15:04:05")
-	if micro := t.Nanosecond() / 1000; micro != 0 {
-		s += fmt.Sprintf(".%06d", micro)
-	}
-	return s + "+00:00"
 }
