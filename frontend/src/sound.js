@@ -27,7 +27,6 @@ export {
   getAmbientTrackDurationMs,
   getAmbientThemeVariationDurationMs,
 } from './ambientThemeProfile.js';
-import { primeOrchestralTheme, readyOrchestralSample } from './orchestralSampler.js';
 import { midiToChessStudioFrequency, tuneStandardFrequency } from './musicTuning.js';
 import {
   MUSIC_EXCLUDED_KEY,
@@ -1172,44 +1171,6 @@ function playStructuredVoice(kind, midiNote, volumeScale = 1, durationOverride =
   const freq = midiToFreq(midiNote);
   const start = ctx.currentTime + Math.max(0, Number(tone?.startDelayMs) || 0) / 1000;
   const release = Math.max(0.12, durationOverride || preset.release * (tone?.releaseScale || 1));
-  const recorded = readyOrchestralSample(ctx, kind, midiNote);
-  if (recorded) {
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gainNode = ctx.createGain();
-    source.buffer = recorded.buffer;
-    source.playbackRate.value = recorded.playbackRate;
-    filter.type = 'lowpass';
-    filter.frequency.value = Math.max(2800, preset.cutoff * 3.8 * (tone?.warmth || 1));
-    filter.Q.value = 0.34;
-
-    const performance = tone?.finish || {};
-    const shortBow = kind.startsWith('spiccato');
-    const celloFamily = kind === 'cello' || kind === 'spiccatoCello';
-    const attackScale = Math.max(0.72, Math.min(1.28, Number(performance.sampleAttack) || 1));
-    const sampleGain = Math.max(0.82, Math.min(1.14, Number(performance.sampleGain) || 1));
-    const attack = Math.min((shortBow ? 0.006 : celloFamily ? 0.038 : 0.026) * attackScale, release * 0.18);
-    const peak = (shortBow ? 0.235 : celloFamily ? 0.205 : 0.17) * volumeScale * sampleGain;
-    const audibleDuration = Math.min(release, recorded.buffer.duration / recorded.playbackRate);
-    const sustainUntil = start + Math.max(attack + 0.02, audibleDuration * (shortBow ? 0.26 : 0.78));
-    gainNode.gain.setValueAtTime(0.0001, start);
-    gainNode.gain.linearRampToValueAtTime(peak, start + attack);
-    gainNode.gain.setValueAtTime(peak * (shortBow ? 0.82 : 0.94), sustainUntil);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, start + audibleDuration);
-
-    source.connect(filter);
-    filter.connect(gainNode);
-    connectFinishedAmbientVoice(ctx, gainNode, getAmbientStructuredMusicOutput(ctx), tone, {
-      start,
-      duration: audibleDuration,
-      tremolo: 0,
-      wetLimit: 0.38,
-    });
-    source.start(start);
-    source.stop(start + audibleDuration + 0.04);
-    return;
-  }
-
   const attack = Math.min(preset.attack, release * 0.38);
   const filter = ctx.createBiquadFilter();
   const gainNode = ctx.createGain();
@@ -2049,20 +2010,6 @@ export function startAmbientMusic() {
   }
 
   const theme = getActiveAmbientTheme();
-  const orchestraContext = getContext();
-  if (theme.engine === 'structured' && orchestraContext) {
-    // Comenzamos la descarga/decodificación al seleccionar una pieza de
-    // cámara. Las primeras notas conservan el sintetizador como respaldo y
-    // las siguientes entran con intérpretes grabados sin bloquear Play.
-    const feel = structuredFeel(theme);
-    primeOrchestralTheme(orchestraContext, {
-      ...theme,
-      leadInstrument: feel?.leadInstrument || theme.leadInstrument,
-      counterInstrument: feel?.counterInstrument || theme.counterInstrument,
-      chordInstrument: feel?.chordInstrument || theme.chordInstrument,
-      bassInstrument: feel?.bassInstrument || theme.bassInstrument,
-    });
-  }
   const durationMs = getAmbientTrackDurationMs(theme.id);
   if (durationMs) startPositionMs = Math.min(startPositionMs, Math.max(0, durationMs - 1));
   ambientTransport.status = 'playing';

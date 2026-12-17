@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import {
   legacyRadioModulesInBundle, chroniclesLegacyRadioIsolation,
 } from '../frontend/scripts/legacy-radio-isolation.mjs';
@@ -15,6 +16,8 @@ test('does not flag Chronicles recorded soundtrack, actions or Three.js', () => 
     '/repo/node_modules/three/build/three.core.js',
     '/repo/frontend/src/chroniclesOfMatthiasThree.js',
     '/repo/frontend/src/audioContext.js',
+    '/repo/frontend/src/soundFx.js',
+    '/repo/frontend/src/soundPreferences.js',
   )), []);
 });
 
@@ -28,6 +31,8 @@ test('detects actual Chess Studio radio modules in lazy or initial chunks', () =
       '/repo/frontend/src/ambientChessStudioCollection.js': {},
       '/repo/frontend/src/ambientCatalog.js': {},
       '/repo/frontend/src/ambientRadioMatthiasExpansion.js': {},
+      '/repo/frontend/src/sound.js': {},
+      '/repo/frontend/src/orchestralSampler.js': {},
     } },
     asset: { type: 'asset', modules: {
       '/repo/frontend/src/ambientStructuredCatalog.js': {},
@@ -38,6 +43,8 @@ test('detects actual Chess Studio radio modules in lazy or initial chunks', () =
     'ambientChessStudioCollection.js',
     'ambientRadioMatthiasExpansion.js',
     'musicTuning.js',
+    'orchestralSampler.js',
+    'sound.js',
   ]);
 });
 
@@ -73,4 +80,9 @@ test('build plugin accepts Chronicles-only runtime chunks without false positive
     console.log = old;
   }
   assert.deepEqual(outputs, ['CHRONICLES_STANDALONE_RADIO_ISOLATED bundled_legacy_modules=0']);
+});
+
+// Vite copies public assets even when no production chunk imports them.
+test('retired radio sample bank is absent from public assets', () => {
+  assert.equal(existsSync(new URL('../frontend/public/audio/orchestra/', import.meta.url)), false);
 });

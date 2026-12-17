@@ -105,7 +105,8 @@ jobs:
           ls frontend/dist/assets/chroniclesOfMatthiasThree-*.js
           grep -lF '/chronicles/runs' frontend/dist/assets/*.js
           grep -lF 'chronicles-api-staging.shadowops.dpdns.org' frontend/dist/assets/*.js
-          test -s frontend/dist/audio/orchestra/violin-fs3.mp3
+          # Retired Chess Studio radio samples must not leak into the shipped game.
+          test ! -e frontend/dist/audio/orchestra
           test -s frontend/dist/models/matthias-home-canonical.glb
       # Avoid Chromium CDN/DNS fetches on every PR and main SHA.
       # The cache key is intentionally exact-versioned; never restore a different browser revision.
