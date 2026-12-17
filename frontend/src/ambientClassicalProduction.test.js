@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { AMBIENT_THEMES } from './ambientCatalog.js';
 import { structuredFeel } from './ambientProfiles.js';
 import { CLASSICAL_PRODUCTION_IDS } from './ambientClassicalProduction.js';
-import { ORCHESTRAL_SAMPLE_LIBRARY } from './orchestralSampler.js';
 import { getPercussionVoiceKit } from './sound.js';
 
 describe('classical production', () => {
@@ -25,14 +24,14 @@ describe('classical production', () => {
     }
   });
 
-  it('uses recorded long and short bows as distinct orchestral sections', () => {
+  it('keeps distinct long and short bow instrument profiles', () => {
     const adagio = structuredFeel(AMBIENT_THEMES.endgameAdagio);
     const fugue = structuredFeel(AMBIENT_THEMES.knightFugue);
     const quartet = structuredFeel(AMBIENT_THEMES.nocturnalQuartet);
     const overture = structuredFeel(AMBIENT_THEMES.clockworkOverture);
 
-    expect(ORCHESTRAL_SAMPLE_LIBRARY[adagio.leadInstrument]).toBeTruthy();
-    expect(ORCHESTRAL_SAMPLE_LIBRARY[quartet.counterInstrument]).toBeTruthy();
+    expect(adagio.leadInstrument).toBe('strings');
+    expect(quartet.counterInstrument).toBe('cello');
     expect(fugue.counterInstrument).toBe('spiccatoStrings');
     expect(fugue.bassInstrument).toBe('spiccatoCello');
     expect(overture.leadInstrument).toBe('spiccatoStrings');
