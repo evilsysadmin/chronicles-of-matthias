@@ -17,6 +17,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Superseded PR revisions only; manual audits stay independent.
+concurrency:
+  group: chronicles-r2-verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   pinned-public-webp:
     name: public-webp-integrity-and-cors
@@ -26,6 +30,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout: |
+            /scripts/verify_chronicles_r2_assets.py
+            /scripts/chronicles-r2-sprites.json
+            /tests/test_chronicles_r2_assets.py
+          sparse-checkout-cone-mode: false
       - name: Verify R2 verifier offline contracts
         run: python3 -m unittest discover -s tests -p 'test_chronicles_r2_assets.py' -v
       - name: Validate all 14 pinned R2 sprites on the public hostname
