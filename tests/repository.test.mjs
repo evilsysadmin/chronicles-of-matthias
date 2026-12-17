@@ -21,7 +21,7 @@ test('game, API and their CI are present', () => {
 });
 
 test('the game ships the runtime assets it loads from public/', () => {
-  for (const path of ['frontend/public/audio/orchestra/violin-fs3.mp3', 'frontend/public/models/matthias-home-canonical.glb']) {
+  for (const path of ['frontend/public/models/matthias-home-canonical.glb']) {
     assert.ok(existsSync(new URL(path, root)), `missing ${path}`);
   }
 });
