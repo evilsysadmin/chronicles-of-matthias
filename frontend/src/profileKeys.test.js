@@ -110,6 +110,8 @@ describe('profile storage document ownership', () => {
     bindProfileStorageIdentity('alice');
     expect(setProfileStorageItem(PROGRESSION_KEY, 'alice-campaign')).toBe(true);
     localStorage.setItem(LEGACY_SESSION_KEY, 'alice-game');
+    const retiredRadioKeys = ['chess-study-music-radio-mode', 'chess-study-music-favorites', 'chess-study-music-excluded'];
+    for (const key of retiredRadioKeys) localStorage.setItem(key, 'legacy-alice');
 
     expect(hasDirtyProfileForCurrentUser()).toBe(true);
     expect(clearLocalUserState()).toBe(true);
@@ -117,6 +119,7 @@ describe('profile storage document ownership', () => {
     expect(localStorage.getItem(DIRTY_USER_KEY)).toBeNull();
     expect(localStorage.getItem(DIRTY_KEYS_KEY)).toBeNull();
     expect(localStorage.getItem(LEGACY_SESSION_KEY)).toBeNull();
+    for (const key of retiredRadioKeys) expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('still permits writes for the same user and for genuinely anonymous preferences', () => {
