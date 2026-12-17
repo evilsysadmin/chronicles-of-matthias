@@ -5,9 +5,6 @@ const LEGACY_MUTE_KEY = 'chess-study-muted';
 const MUSIC_MUTED_KEY = 'chess-study-music-muted';
 const FX_MUTED_KEY = 'chess-study-fx-muted';
 const MUSIC_VOLUME_KEY = 'chess-study-music-volume';
-export const MUSIC_RADIO_MODE_KEY = 'chess-study-music-radio-mode';
-export const MUSIC_FAVORITES_KEY = 'chess-study-music-favorites';
-export const MUSIC_EXCLUDED_KEY = 'chess-study-music-excluded';
 
 function readChannelMuted(key) {
   const explicit = getStorageItem(STORAGE_LOCAL, key);

@@ -78,6 +78,7 @@ export const PROFILE_PREFERENCE_KEYS = Object.freeze([
   'chess-study-muted', // legado: fallback para perfiles anteriores
   'chess-study-music-muted',
   'chess-study-music-volume',
+  // Retired procedural radio: retain keys for historical account/cache cleanup.
   'chess-study-music-radio-mode',
   'chess-study-music-favorites',
   'chess-study-music-excluded',
