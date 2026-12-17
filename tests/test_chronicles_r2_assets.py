@@ -21,6 +21,31 @@ def fixture():
 
 
 class PublicR2AtlasTests(unittest.TestCase):
+    def test_sparse_checkout_is_sufficient_for_offline_contract(self):
+        import shutil
+        import subprocess
+        import sys
+
+        root = MANIFEST.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            isolated = pathlib.Path(directory)
+            for relative in (
+                "scripts/verify_chronicles_r2_assets.py",
+                "scripts/chronicles-r2-sprites.json",
+                "tests/test_chronicles_r2_assets.py",
+            ):
+                target = isolated / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(root / relative, target)
+            result = subprocess.run(
+                [sys.executable, "-S", "-m", "unittest", "discover",
+                 "-s", "tests", "-p", "test_chronicles_r2_assets.py", "-k",
+                 "test_manifest_contains_all_original_pins"],
+                cwd=isolated, capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Ran 1 test", result.stderr)
+
     def test_manifest_contains_all_original_pins(self):
         assets = read_assets(MANIFEST)
         self.assertEqual(len(assets), 14)
