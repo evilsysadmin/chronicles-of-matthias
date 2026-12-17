@@ -12,10 +12,4 @@ const (
 	// runtimes coexist.
 	GoServiceSuffix = "-go"
 
-	// CanonicalServiceName is the neutral default identity of the Go API front.
-	CanonicalServiceName = DefaultBaseServiceName + GoServiceSuffix
-
-	// LegacyPvPServiceName remains in readiness payloads until staging and
-	// production probes have migrated away from the original PvP wedge name.
-	LegacyPvPServiceName = "chess-studio-pvp-go"
 )

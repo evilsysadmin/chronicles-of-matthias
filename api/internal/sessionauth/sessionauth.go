@@ -87,20 +87,6 @@ func VerifySession(raw string, secret []byte, now time.Time) (string, int64, err
 	return claims.Subject, version, nil
 }
 
-// VerifiedSubject is intentionally authorization-free. It is used only to
-// attribute access telemetry after signature/expiry validation.
-func VerifiedSubject(authorization string, secret []byte, now time.Time) string {
-	header := strings.TrimSpace(authorization)
-	if !strings.HasPrefix(header, "Bearer ") || len(secret) == 0 {
-		return ""
-	}
-	claims, err := Verify(strings.TrimSpace(strings.TrimPrefix(header, "Bearer ")), secret, now)
-	if err != nil {
-		return ""
-	}
-	return claims.Subject
-}
-
 // TokenLifetime mirrors auth.TOKEN_EXPIRY_DAYS.
 const TokenLifetime = 30 * 24 * time.Hour
 
