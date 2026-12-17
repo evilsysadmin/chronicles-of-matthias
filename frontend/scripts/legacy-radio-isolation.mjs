@@ -8,7 +8,7 @@ export function legacyRadioModulesInBundle(bundle) {
     if (chunk?.type !== 'chunk' || !chunk.modules) continue;
     for (const rawId of Object.keys(chunk.modules)) {
       const id = rawId.replaceAll('\\', '/').split('?')[0];
-      if (/\/frontend\/src\/(?:ambient[A-Z][\w]*|musicTuning|sound|orchestralSampler)\.js$/.test(id)) {
+      if (/\/frontend\/src\/(?:ambient[A-Z][\w]*|musicTuning|sound|orchestralSampler|audioSession)\.js$/.test(id)) {
         paths.add(id.slice(id.lastIndexOf('/frontend/src/') + 14));
       }
     }

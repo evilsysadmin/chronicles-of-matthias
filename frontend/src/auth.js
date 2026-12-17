@@ -6,7 +6,6 @@
 import { bindProfileStorageIdentity, clearLocalUserState } from './profileKeys.js';
 import { request, requestJson, setSessionRefresher } from './http.js';
 import { ssoEnabled, ssoForgotPassword, ssoLogin, ssoLogout, ssoRegister, ssoSilentToken } from './shadowopsIdentity.js';
-import { markAmbientThemeSessionFresh, clearAmbientThemeSessionStorage } from './audioSession.js';
 import { APP_RELEASE } from './release.js';
 import { STORAGE_LOCAL, STORAGE_SESSION, getStorageItem, listStorageKeys, removeStorageItem, setStorageItem } from './safeStorage.js';
 import { setUiLanguage } from './userPreferences.js';
@@ -34,6 +33,8 @@ const LEGACY_CHESS_SESSION_KEYS = Object.freeze([
   'chess-study-view-history',
   'chess-study-lab-mode-v1',
   'chess-study-lab-launch-v1',
+  'chess-study-ambient-theme-session',
+  'chess-study-ambient-playback-session-v1',
 ]);
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
@@ -152,9 +153,6 @@ function saveSession(token, username) {
   setStorageItem(STORAGE_LOCAL, USERNAME_KEY, username);
   rotatePresenceSessionId();
   bindProfileStorageIdentity(username);
-  // Cada autenticación explícita abre una sesión musical nueva. El usuario
-  // puede cambiar el tema después y se conservará hasta logout/nuevo login.
-  markAmbientThemeSessionFresh();
   queueMatthiasLoginGreeting();
 }
 
@@ -189,7 +187,6 @@ export function reportPageLeavePresence() {
 
 export function logout() {
   sessionEpoch += 1;
-  clearAmbientThemeSessionStorage();
   clearSessionRuntimeState();
   preserveChroniclesAudioVolumesBeforeSessionClear();
   clearLocalUserState();

@@ -57,11 +57,18 @@ describe('register/login', () => {
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     expect(fetchSignal?.aborted).toBe(true);
   });
-  it('cada login inicializa un tema musical para esa sesión', async () => {
+  it('limpia la radio retirada en login y logout sin recrear su transporte', async () => {
+    const keys = ['chess-study-ambient-theme-session', 'chess-study-ambient-playback-session-v1'];
+    for (const key of keys) sessionStorage.setItem(key, 'legacy');
+    localStorage.setItem('chess-study-ambient-theme', 'andalus');
     mockFetchOnce(200, { token: 'music-token', username: 'melomano' });
     await login('melomano', 'clave123456');
     expect(matthiasLoginGreetingPending()).toBe(true);
-    expect(sessionStorage.getItem('chess-study-ambient-theme-session')).toBeTruthy();
+    for (const key of keys) expect(sessionStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem('chess-study-ambient-theme')).toBeNull();
+    for (const key of keys) sessionStorage.setItem(key, 'legacy');
+    logout();
+    for (const key of keys) expect(sessionStorage.getItem(key)).toBeNull();
   });
 
   it('recupera los niveles propios de música y SFX tras logout/relogin sin aplicarlos a otro jugador', async () => {
