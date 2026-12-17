@@ -15,8 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
-
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/corspolicy"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/identityauth"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/sessionauth"
@@ -284,42 +282,6 @@ func normalizeOrigin(raw string) string {
 	return strings.ToLower(parsed.Scheme) + "://" + strings.ToLower(parsed.Host)
 }
 
-// plain turns decoded BSON into the plain maps and lists Python sees.
-func plain(value any) any {
-	switch v := value.(type) {
-	case bson.M:
-		out := make(map[string]any, len(v))
-		for k, item := range v {
-			out[k] = plain(item)
-		}
-		return out
-	case bson.D:
-		out := make(map[string]any, len(v))
-		for _, e := range v {
-			out[e.Key] = plain(e.Value)
-		}
-		return out
-	case bson.A:
-		out := make([]any, len(v))
-		for i, item := range v {
-			out[i] = plain(item)
-		}
-		return out
-	case map[string]any:
-		out := make(map[string]any, len(v))
-		for k, item := range v {
-			out[k] = plain(item)
-		}
-		return out
-	case []any:
-		out := make([]any, len(v))
-		for i, item := range v {
-			out[i] = plain(item)
-		}
-		return out
-	}
-	return value
-}
 
 // clientIP mirrors rate_limit_key's anonymous branch.
 func (h *Handler) clientIP(r *http.Request) string {
