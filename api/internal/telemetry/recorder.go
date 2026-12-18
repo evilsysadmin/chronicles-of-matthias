@@ -51,18 +51,11 @@ const (
 // what main._request_username derives from the JWT without touching Mongo.
 type UsernameFunc func(*http.Request) string
 
-// HTTPHistory receives each native request for the Admin observability
-// history (obshistory.Recorder, Python's record_http_event).
-type HTTPHistory interface {
-	RecordHTTP(method, route string, status int, latencyMS float64, release string)
-}
-
 // Recorder observes requests served natively by Go. A nil *Recorder is valid
 // and records nothing.
 type Recorder struct {
 	cfg      Config
 	username UsernameFunc
-	history  HTTPHistory
 	out      io.Writer
 	outMu    sync.Mutex
 	now      func() time.Time
@@ -78,25 +71,16 @@ type Recorder struct {
 	logger        otellog.Logger
 
 	shutdowns []func(context.Context) error
-	// signalErrors names a signal whose exporter could not be built.
-	signalErrors map[string]string
-
-	traceProvider  *sdktrace.TracerProvider
-	tracer         oteltrace.Tracer
-	loggerProvider *sdklog.LoggerProvider
-	traceTracker   *exportTracker
-	logTracker     *exportTracker
-	startupTraceID string
+	tracer    oteltrace.Tracer
 }
 
 // Options are the parts of a Recorder that tests replace.
 type Options struct {
 	Username     UsernameFunc
-	History      HTTPHistory
 	Stdout       io.Writer
 	MetricReader sdkmetric.Reader
 	SpanExporter sdktrace.SpanExporter
-	// LogExporter replaces the OTLP log exporter (still tracked for Admin).
+	// LogExporter replaces the OTLP log exporter.
 	LogExporter  sdklog.Exporter
 	LogProcessor sdklog.Processor
 	InstanceID   string
@@ -106,8 +90,7 @@ type Options struct {
 // New builds the recorder. Export is fail-open, as in Python: a broken
 // exporter configuration disables that signal and never the routes.
 func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
-	r := &Recorder{cfg: cfg, username: opts.Username, history: opts.History, out: opts.Stdout, now: opts.now, signalErrors: map[string]string{},
-		traceTracker: &exportTracker{}, logTracker: &exportTracker{}}
+	r := &Recorder{cfg: cfg, username: opts.Username, out: opts.Stdout, now: opts.now}
 	if r.out == nil {
 		r.out = os.Stdout
 	}
@@ -139,11 +122,10 @@ func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
 		exporter, err := otlptracehttp.New(ctx,
 			otlptracehttp.WithEndpointURL(cfg.TracesEndpoint),
 			otlptracehttp.WithHeaders(cfg.Headers),
-			otlptracehttp.WithHTTPClient(trackedClient(r.traceTracker)),
+			otlptracehttp.WithHTTPClient(&http.Client{Transport: http.DefaultTransport}),
 		)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("traces exporter: %w", err))
-			r.signalErrors["traces"] = "ExporterConfigurationError"
 		} else {
 			spanExporter = exporter
 		}
@@ -151,18 +133,14 @@ func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
 	if spanExporter != nil {
 		provider := sdktrace.NewTracerProvider(
 			sdktrace.WithResource(res),
-			sdktrace.WithBatcher(trackingSpanExporter{next: spanExporter, tracker: r.traceTracker}),
+			sdktrace.WithBatcher(spanExporter),
 			sdktrace.WithSampler(sampler(cfg.Sampler, cfg.SamplerArg)),
 		)
-		r.traceProvider = provider
 		r.tracer = provider.Tracer(tracerName)
 		r.shutdowns = append(r.shutdowns, provider.Shutdown)
 		// One span per process: Tempo's proof of life after every deploy.
 		_, startup := provider.Tracer("chess-studio.startup").Start(ctx, "chess-studio.startup",
 			oteltrace.WithAttributes(attribute.Bool("chess_studio.startup", true)))
-		if sc := startup.SpanContext(); sc.IsValid() {
-			r.startupTraceID = sc.TraceID().String()
-		}
 		startup.End()
 	}
 
@@ -174,7 +152,6 @@ func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
 		)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("metrics exporter: %w", err))
-			r.signalErrors["metrics"] = "ExporterConfigurationError"
 		} else {
 			reader = sdkmetric.NewPeriodicReader(exporter, sdkmetric.WithInterval(exportInterval))
 		}
@@ -193,7 +170,6 @@ func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
 		)
 		if err := errors.Join(err1, err2, err3, err4, err5); err != nil {
 			errs = append(errs, err)
-			r.signalErrors["metrics"] = "InstrumentError"
 		} else {
 			r.requests, r.duration = counter, histogram
 			r.frontend, r.vital = frontend, vital
@@ -204,24 +180,22 @@ func New(ctx context.Context, cfg Config, opts Options) (*Recorder, error) {
 
 	processor := opts.LogProcessor
 	if processor == nil && opts.LogExporter != nil {
-		processor = sdklog.NewBatchProcessor(trackingLogExporter{next: opts.LogExporter, tracker: r.logTracker})
+		processor = sdklog.NewBatchProcessor(opts.LogExporter)
 	}
 	if processor == nil && cfg.LogsEnabled {
 		exporter, err := otlploghttp.New(ctx,
 			otlploghttp.WithEndpointURL(cfg.LogsEndpoint),
 			otlploghttp.WithHeaders(cfg.Headers),
-			otlploghttp.WithHTTPClient(trackedClient(r.logTracker)),
+			otlploghttp.WithHTTPClient(&http.Client{Transport: http.DefaultTransport}),
 		)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("logs exporter: %w", err))
-			r.signalErrors["logs"] = "ExporterConfigurationError"
 		} else {
-			processor = sdklog.NewBatchProcessor(trackingLogExporter{next: exporter, tracker: r.logTracker})
+			processor = sdklog.NewBatchProcessor(exporter)
 		}
 	}
 	if processor != nil {
 		provider := sdklog.NewLoggerProvider(sdklog.WithResource(res), sdklog.WithProcessor(processor))
-		r.loggerProvider = provider
 		r.logger = provider.Logger(loggerName)
 		r.shutdowns = append(r.shutdowns, provider.Shutdown)
 	}
@@ -308,10 +282,6 @@ func (r *Recorder) record(req *http.Request, route, id string, status int, elaps
 		ctx := context.Background()
 		r.requests.Add(ctx, 1, set)
 		r.duration.Record(ctx, math.Max(0, ms)/1000, set)
-	}
-
-	if r.history != nil {
-		r.history.RecordHTTP(method, truncateRunes(route, 120), status, math.Max(0, ms), release)
 	}
 
 	message := r.httpEvent(req, route, id, method, status, ms, release, exception)
