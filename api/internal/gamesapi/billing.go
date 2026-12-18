@@ -26,7 +26,7 @@ const BillingPattern = "/api/internal/billing-costs"
 // billingMaxSkew mirrors _BILLING_SIGNATURE_MAX_SKEW_SECONDS.
 const billingMaxSkew = 300
 
-// BillingMetrics exports the billing gauge (telemetry.Recorder).
+// BillingMetrics exports the billing gauge when a sink is configured.
 type BillingMetrics interface {
 	RecordBillingCosts(ctx context.Context, costs []telemetry.BillingCost) bool
 }

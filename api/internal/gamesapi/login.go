@@ -54,7 +54,7 @@ type Guard interface {
 	Clear(ctx context.Context, id string) error
 }
 
-// LoginFailureLog records rejected logins (telemetry.Recorder).
+// LoginFailureLog records rejected logins when a sink is configured.
 type LoginFailureLog interface {
 	EmitLoginFailed(r *http.Request, failure telemetry.LoginFailure)
 }

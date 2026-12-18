@@ -60,8 +60,7 @@ type OnlineCounter interface {
 	CountOnline(ctx context.Context, since string, exclude []string) (int, error)
 }
 
-// FrontendMetrics exports frontend events and their log line
-// (telemetry.Recorder).
+// FrontendMetrics exports frontend events and their log line when configured.
 type FrontendMetrics interface {
 	RecordFrontend(eventType, metricName string, value *float64, frontendContext, release string)
 	LogLine(line string)

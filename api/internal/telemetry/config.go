@@ -1,13 +1,4 @@
-// Package telemetry gives the requests Go serves natively the same
-// observability Python gives every request: the chess_studio_http_server_*
-// OTLP metrics, one structured "http_request" log event (stdout and OTLP
-// logs) and a server span continuing the caller's W3C trace. Requests Go only
-// proxies are still recorded by Python, so the edge wraps native handlers
-// only and nothing is counted twice.
-//
-// Go exports under its own service name (<OTEL_SERVICE_NAME>-go): sharing the
-// Python one would mix the two runtimes' series and make Go-native PvP
-// traffic look like Python fallback traffic in the sunset evidence.
+// Package telemetry contains inherited configuration and handler event contracts.
 package telemetry
 
 import (
@@ -23,7 +14,7 @@ var signalSuffix = map[string]string{
 	"logs":    "/v1/logs",
 }
 
-// Config mirrors tracing.tracing_settings for the signals Go exports.
+// Config retains the inherited settings contract. The standalone API consumes TrustCloudflare.
 type Config struct {
 	ServiceName     string
 	Environment     string
@@ -48,9 +39,8 @@ type Config struct {
 
 var cloudflareTunnelEnvironments = map[string]bool{"staging": true, "stage": true}
 
-// ConfigFromEnv reads the same variables the Python backend reads (the Go
-// sidecar shares its env file). lookup is os.LookupEnv: like Python's
-// os.environ.get, a variable set to "" is not the same as an unset one.
+// ConfigFromEnv preserves the inherited environment parsing contract. A variable
+// set to an empty string is not the same as an unset one.
 func ConfigFromEnv(lookup func(string) (string, bool)) Config {
 	get := func(key string) string {
 		value, _ := lookup(key)
@@ -196,4 +186,15 @@ func unhex(c byte) byte {
 	default:
 		return c - 'A' + 10
 	}
+}
+
+func truncateRunes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	runes := []rune(s)
+	if len(runes) <= n {
+		return s
+	}
+	return string(runes[:n])
 }
