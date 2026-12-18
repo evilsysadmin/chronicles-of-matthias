@@ -43,7 +43,6 @@ import (
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/release"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/resetmail"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/ssoauth"
-	"github.com/evilsysadmin/chess-studio/backend-go/internal/telemetry"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/userdata"
 )
 
@@ -117,9 +116,9 @@ func run() error {
 
 func buildRoutes(m *mongoruntime.Runtime, jwtSecret string, timeout time.Duration) ([]route, error) {
 	db := m.Database()
-	tel := telemetry.ConfigFromEnv(os.LookupEnv)
+	trustCloudflare := trustCloudflareFromEnv(os.LookupEnv)
 	origins := splitCSV(os.Getenv("CORS_ORIGINS"))
-	toucher := presence.New(db, tel.TrustCloudflare, 2*time.Second)
+	toucher := presence.New(db, trustCloudflare, 2*time.Second)
 	sessions := presence.NewSessions(presence.NewMongoSessions(db), toucher, 2*time.Second)
 	// ShadowOps account: Chess Studio of the same environment is the identity
 	// provider (SSO_ISSUER overrides it, e.g. a local Chess Studio).
@@ -148,7 +147,7 @@ func buildRoutes(m *mongoruntime.Runtime, jwtSecret string, timeout time.Duratio
 	base := func() gamesapi.Config {
 		return gamesapi.Config{
 			Accounts: accountstore.New(db, timeout), Presence: toucher, JWTSecret: jwtSecret,
-			AllowedOrigins: origins, TrustCloudflare: tel.TrustCloudflare, SSO: sso, Identity: central,
+			AllowedOrigins: origins, TrustCloudflare: trustCloudflare, SSO: sso, Identity: central,
 		}
 	}
 	guardTimeout := envDurationMS("AUTH_GUARD_MONGO_TIMEOUT_MS", 2000*time.Millisecond)
@@ -381,7 +380,23 @@ func splitCSV(value string) []string {
 }
 
 func pythonFlag(key, fallback string) bool {
-	raw, ok := os.LookupEnv(key)
+	return pythonFlagFromEnv(os.LookupEnv, key, fallback)
+}
+
+// trustCloudflareFromEnv preserves the closed-tunnel staging default. An
+// explicit setting, including an empty value, always overrides that default.
+func trustCloudflareFromEnv(lookup func(string) (string, bool)) bool {
+	environment, _ := lookup("ENVIRONMENT")
+	fallback := "false"
+	switch strings.ToLower(strings.TrimSpace(environment)) {
+	case "staging", "stage":
+		fallback = "true"
+	}
+	return pythonFlagFromEnv(lookup, "TRUST_CLOUDFLARE_CLIENT_IP", fallback)
+}
+
+func pythonFlagFromEnv(lookup func(string) (string, bool), key, fallback string) bool {
+	raw, ok := lookup(key)
 	if !ok {
 		raw = fallback
 	}
