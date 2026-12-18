@@ -25,7 +25,6 @@ import (
 	"time"
 
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/gameops"
-	"github.com/evilsysadmin/chess-studio/backend-go/internal/obshistory"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/presence"
 	"github.com/evilsysadmin/chess-studio/backend-go/internal/pyjson"
 )
@@ -61,12 +60,6 @@ type OnlineCounter interface {
 	CountOnline(ctx context.Context, since string, exclude []string) (int, error)
 }
 
-// SystemHistory is the Admin observability history (obshistory.Recorder).
-type SystemHistory interface {
-	RecordPresence(online int)
-	RecordFrontend(event obshistory.FrontendEvent)
-}
-
 // FrontendMetrics exports frontend events and their log line
 // (telemetry.Recorder).
 type FrontendMetrics interface {
@@ -77,7 +70,6 @@ type FrontendMetrics interface {
 type SystemConfig struct {
 	Config
 	Counter OnlineCounter
-	History SystemHistory
 	Metrics FrontendMetrics
 	// AdminUsernames mirrors ADMIN_USERNAMES ("*" means everyone).
 	AdminUsernames []string
@@ -91,7 +83,6 @@ type SystemConfig struct {
 type SystemHandler struct {
 	base           *Handler
 	counter        OnlineCounter
-	history        SystemHistory
 	metrics        FrontendMetrics
 	admins         []string
 	allAdmins      bool
@@ -134,7 +125,7 @@ func NewSystem(cfg SystemConfig) (*SystemHandler, error) {
 		return nil, err
 	}
 	h := &SystemHandler{
-		base: base, counter: cfg.Counter, history: cfg.History, metrics: cfg.Metrics,
+		base: base, counter: cfg.Counter, metrics: cfg.Metrics,
 		features: PublicFeatureFlags(cfg.DisabledFeatures),
 		defaultLimits: map[string]*limiter{
 			StatusPattern:   newLimiter(120, time.Minute),
@@ -254,9 +245,6 @@ func (h *SystemHandler) status(w http.ResponseWriter, r *http.Request) {
 		}
 		online = count
 	}
-	if h.history != nil {
-		h.history.RecordPresence(online)
-	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "onlineUsers": online, "presenceAvailable": true})
 }
 
@@ -348,7 +336,7 @@ func orDefault(value *string, fallback string) string {
 
 // recordClientEvent mirrors client_telemetry.record_client_event: unknown
 // events and invalid Web Vitals are dropped silently; the rest feed the
-// Admin history, the OTel metrics and one operational log line.
+// configured OTel metrics and one operational log line.
 func (h *SystemHandler) recordClientEvent(event clientEvent, username string) {
 	eventType := truncate(event.EventType, 32)
 	if !allowedClientEvents[eventType] {
@@ -373,12 +361,6 @@ func (h *SystemHandler) recordClientEvent(event clientEvent, username string) {
 	frontendContext := truncate(orDefault(event.Context, "unknown"), 48)
 	release := truncate(orDefault(event.Release, "unknown"), 40)
 
-	if h.history != nil {
-		h.history.RecordFrontend(obshistory.FrontendEvent{
-			EventType: eventType, MetricName: metricName, Value: value,
-			ErrorName: errorName, Context: frontendContext, Release: release,
-		})
-	}
 	if h.metrics == nil {
 		return
 	}
