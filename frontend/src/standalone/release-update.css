@@ -35,3 +35,8 @@
 @media (max-width: 430px) {
   .chronicles-release-notice { inset-inline: 12px; width: auto; }
 }
+
+.chronicles-release-notes { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.chronicles-release-notes summary { cursor: pointer; color: #f2cf90; }
+.chronicles-release-notes[open] { max-height: min(30vh, 180px); overflow: auto; }
+.chronicles-release-notes ul { margin: 4px 0; padding-left: 18px; }

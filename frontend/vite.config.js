@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { chroniclesLegacyRadioIsolation } from './scripts/legacy-radio-isolation.mjs';
 import { buildReleaseManifest } from './src/releaseManifest.js';
 import { APP_RELEASE } from './src/release.js';
+import { createHash } from 'node:crypto';
+import { makeNotes } from './src/playerReleaseNotes.mjs';
 
 const BUILD_ID = String(process.env.VITE_BUILD_SHA || '').trim();
 
@@ -13,6 +15,13 @@ function chroniclesReleaseManifest() {
       // Emitted with the *same immutable SHA* as this exact Vite bundle.
       // Never cache a deploy version in localStorage or guess it from the API.
       const manifest = buildReleaseManifest({ release: APP_RELEASE, buildSha: BUILD_ID });
+      // Only the explicit staging build opts into informational player notes.
+      // Production builds retain their existing manifest and files unchanged.
+      if (process.env.CHRONICLES_PLAYER_NOTES === '1') {
+        const notes = makeNotes(manifest.build);
+        manifest.player_notes = {sha256:createHash('sha256').update(notes).digest('hex'),bytes:Buffer.byteLength(notes)};
+        this.emitFile({type:'asset',fileName:'release-notes.json',source:notes});
+      }
       this.emitFile({
         type: 'asset',
         fileName: 'release.json',

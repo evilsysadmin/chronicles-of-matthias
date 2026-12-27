@@ -3,6 +3,7 @@
 // Las llamadas a la API devolverán 401 (token falso): eso es esperado.
 // Uso: node smoke/mount.mjs [baseUrl]   (por defecto http://localhost:4173/)
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { performance } from 'node:perf_hooks';
 
@@ -100,11 +101,18 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
   const setupChunkRequests = [];
   const sheetChunkRequests = [];
   const shopChunkRequests = [];
+  const upcoming='b'.repeat(40);
+  const notes=JSON.stringify({schema:1,source_sha:upcoming,entries:[
+    {id:'release-notice-details',kind:'new',text:'Ya instalada'},
+    {id:'next-one',kind:'new',text:'Nueva expedición'}, {id:'next-two',kind:'fix',text:'Guardado más claro'},
+    {id:'next-three',kind:'improvement',text:'Exploración mejorada'}, {id:'next-four',kind:'fix',text:'Cuarta novedad'},
+  ]});
   await page.route('**/release.json*', (route) => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ release: 'v16.6dm46zfrv', build: 'b'.repeat(40) }),
+    body: JSON.stringify({ release: 'v16.6dm46zfrv', build: upcoming, player_notes:{sha256:createHash('sha256').update(notes).digest('hex'),bytes:Buffer.byteLength(notes)} }),
   }));
+  await page.route('**/release-notes.json*', route=>route.fulfill({status:200,contentType:'application/json',body:notes}));
   page.on('pageerror', (e) => errors.push(e.message));
   // The book must not download either the party editor or the character sheet.
   // Inspect real browser requests rather than source-code import strings.
@@ -189,6 +197,13 @@ for (const [label, hash] of [['Chronicles', ''], ['Tactics', '#tactics']]) {
   // current page and postponing hides only the current notice.
   const releaseNotice = page.getByRole('status').filter({ hasText: 'Nueva versión disponible' });
   await releaseNotice.waitFor({ timeout: 12_000 });
+  const detail=releaseNotice.getByText('Novedades (4)',{exact:true});
+  await detail.waitFor({timeout:10_000});
+  await detail.click();
+  await releaseNotice.getByText('Nueva expedición',{exact:true}).waitFor();
+  if(await releaseNotice.getByText('Ya instalada',{exact:true}).count()) throw new Error('Already installed note must be filtered');
+  await releaseNotice.getByText('Más novedades',{exact:true}).click();
+  if(!await releaseNotice.getByText('Cuarta novedad',{exact:true}).isVisible())throw new Error('Additional notes must be reachable');
   const reloadAction = releaseNotice.getByRole('button', { name: 'Recargar', exact: true });
   const laterAction = releaseNotice.getByRole('button', { name: 'Después', exact: true });
   let confirmation = null;

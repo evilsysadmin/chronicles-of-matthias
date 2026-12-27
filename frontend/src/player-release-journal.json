@@ -1,0 +1,6 @@
+[
+  {"id":"release-notice-details","kind":"new","text":"El aviso de nueva versión permite consultar las novedades antes de recargar."},
+  {"id":"banner-road-flowers","kind":"improvement","text":"El camino de Banner Road tiene flores silvestres más detalladas."},
+  {"id":"banner-road-foliage","kind":"improvement","text":"Árboles y arbustos de Banner Road ofrecen formas y hojas más variadas."},
+  {"id":"banner-road-clouds","kind":"improvement","text":"Las nubes bajas de Banner Road tienen una transición más suave."}
+]
