@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { APP_BUILD_ID } from '../release.js';
-import { CHECK_INTERVAL_MS, fetchPublishedRelease, requestReleaseReload, updateAvailable } from './releaseUpdate.js';
+import { CHECK_INTERVAL_MS, fetchPublishedReleaseDetails, requestReleaseReload, updateAvailable } from './releaseUpdate.js';
 import './release-update.css';
+import {fetchPlayerNotes} from '../playerReleaseNotes.mjs';
 
 const DISMISSED_PREFIX = 'chronicles-release-dismissed:';
 
@@ -19,6 +20,7 @@ function rememberDismissed(release) {
 // using the same refresh/resume path as a browser reload.
 export default function ReleaseUpdateNotice({ deferReload = true }) {
   const [latest, setLatest] = useState(null);
+  const [notes,setNotes] = useState(null);
   const [dismissedReleases, setDismissedReleases] = useState(() => new Set());
   const [snoozed, setSnoozed] = useState(false);
   useEffect(() => {
@@ -34,14 +36,21 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
       try {
         do {
           rerun = false;
-          const current = await fetchPublishedRelease({
+          const result = await fetchPublishedReleaseDetails({
             base: import.meta.env.BASE_URL || '/', signal: controller.signal,
           });
+          const current = result?.identity;
           if (active && current) {
             setLatest(current);
             if (isDismissed(current)) {
               setDismissedReleases(previous => previous.has(current)
                 ? previous : new Set([...previous, current]));
+            }
+            if (/^[a-f0-9]{40}$/.test(current) && updateAvailable(current, APP_BUILD_ID)) {
+              const url = new URL(`${import.meta.env.BASE_URL}release-notes.json`, location.origin);
+              url.searchParams.set('sha',current);
+              const entries=await fetchPlayerNotes(result.receipt,current,url,controller.signal);
+              if(active&&!controller.signal.aborted)setNotes({identity:current,entries});
             }
           }
         } while (active && !controller.signal.aborted && rerun);
@@ -80,6 +89,7 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
   useEffect(() => { setSnoozed(false); }, [latest]);
   if (!updateAvailable(latest, APP_BUILD_ID) || dismissedReleases.has(latest) || (deferReload && snoozed)) return null;
 
+  const fresh=notes?.identity===latest?notes.entries:[];
   const dismiss = () => {
     rememberDismissed(latest);
     setDismissedReleases(previous => new Set([...previous, latest]));
@@ -92,6 +102,7 @@ export default function ReleaseUpdateNotice({ deferReload = true }) {
         <span>{deferReload
           ? 'Puedes recargar ahora o continuar tu expedición.'
           : 'Hay mejoras nuevas listas para cargar.'}</span>
+        {fresh.length>0&&<details className="chronicles-release-notes" key={latest}><summary>Novedades ({fresh.length})</summary><ul>{fresh.slice(0,3).map(note=><li key={note.id}>{note.text}</li>)}</ul>{fresh.length>3&&<details><summary>Más novedades</summary><ul>{fresh.slice(3).map(note=><li key={note.id}>{note.text}</li>)}</ul></details>}</details>}
       </div>
       <div className="chronicles-release-actions">
         <button type="button" className="chronicles-release-primary"

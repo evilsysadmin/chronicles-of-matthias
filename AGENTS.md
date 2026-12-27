@@ -289,3 +289,7 @@
 - Corregir contradicciones en código, pruebas y documentación juntos.
   Evitar prometer trabajo asíncrono o despliegues que no estén programados
   o no hayan sido realmente ejecutados y comprobados.
+
+## Player-facing release notes
+- Add a new stable newest-first ID in `frontend/src/player-release-journal.json` for visible changes. Use concise Spanish copy, never raw commits or private data. Keep at most 12 entries; never reuse an ID for different copy.
+- For a source change with no player-visible effect, write `Player notes: none - <concrete reason>` in the PR body. Existing frontend CI checks this choice.

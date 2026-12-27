@@ -75,6 +75,16 @@ jobs:
       - name: Install pinned dependencies
         working-directory: frontend
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Require reviewed player-facing notes or an explicit reason
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git -c credential.helper= fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node scripts/check-player-notes-decision.mjs
       - name: Game tests (Vitest)
         working-directory: frontend
         run: npm test
@@ -83,6 +93,7 @@ jobs:
         env:
           VITE_API_URL: https://chronicles-api-staging.shadowops.dpdns.org/api
           VITE_BUILD_SHA: ${{ github.sha }}
+          CHRONICLES_PLAYER_NOTES: '1'
         run: |
           set -euo pipefail
           npm run build

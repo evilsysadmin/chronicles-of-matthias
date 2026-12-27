@@ -16,7 +16,7 @@ export function updateAvailable(latest, current = APP_BUILD_ID) {
   return Boolean(deployed && running && deployed !== running);
 }
 
-export async function fetchPublishedRelease({
+export async function fetchPublishedReleaseDetails({
   fetchImpl = globalThis.fetch,
   base = '/',
   now = Date.now(),
@@ -35,7 +35,9 @@ export async function fetchPublishedRelease({
       signal: controller.signal,
     });
     if (!response?.ok) return null;
-    return releaseIdentity(await response.json());
+    const payload = await response.json();
+    const identity = releaseIdentity(payload);
+    return identity ? {identity,receipt:payload.player_notes??null} : null;
   } catch {
     // A blocked, offline or timed-out check never disrupts gameplay.
     return null;
@@ -43,6 +45,10 @@ export async function fetchPublishedRelease({
     clearTimeout(timeout);
     signal?.removeEventListener?.('abort', abort);
   }
+}
+
+export async function fetchPublishedRelease(options) {
+  return (await fetchPublishedReleaseDetails(options))?.identity ?? null;
 }
 
 /** Reload only after a deliberate click; in-game progress may be unsaved. */
